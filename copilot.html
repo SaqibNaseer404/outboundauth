@@ -50,11 +50,13 @@
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
-    <nav class="topnav" aria-label="Site">
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+    <nav class="topnav" id="site-nav" aria-label="Site">
       <a href="/#toolkit">Tools</a>
       <a href="/#services">Pricing</a>
       <a href="/#guides">Guides</a>
       <a href="/about">About</a>
+      <a href="/mcp">MCP</a>
       <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
     </nav>
   </div>
@@ -91,12 +93,14 @@
   <nav aria-label="Legal">
     <a href="/guides/spf-explained">SPF guide</a>
     <a href="/guides/dmarc-guide">DMARC guide</a>
+    <a href="/mcp">MCP server</a>
     <a href="/privacy">Privacy</a>
     <a href="/terms">Terms</a>
     <a href="/about">About</a>
   </nav>
 </footer>
 
+<script src="/nav.js" defer></script>
 <script>
 (function () {
   const log = document.getElementById('chat-log');
@@ -142,23 +146,22 @@
   addMsg('bot', render("Hi! I'm the Deliverability Copilot. Paste a bounce message, an Authentication-Results header, or describe your problem in plain words — I'll tell you what's wrong and what to fix first."));
 
   chips.addEventListener('click', (e) => {
-    if (e.target.classList.contains('chip')) {
-      input.value = e.target.textContent;
-      form.requestSubmit();
+    const chip = e.target.closest('.chip');
+    if (chip) {
+      sendMessage(chip.textContent);
     }
   });
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(input.value); }
   });
   input.addEventListener('input', () => {
     input.style.height = 'auto';
     input.style.height = Math.min(input.scrollHeight, 140) + 'px';
   });
 
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const text = input.value.trim();
+  async function sendMessage(rawText) {
+    const text = String(rawText || '').trim();
     if (!text || sendBtn.disabled) return;
     input.value = ''; input.style.height = 'auto';
     chips.style.display = 'none';
@@ -208,6 +211,11 @@
       sendBtn.disabled = false;
       input.focus();
     }
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    sendMessage(input.value);
   });
 })();
 </script>

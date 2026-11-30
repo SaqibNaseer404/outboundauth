@@ -35,12 +35,14 @@ gtag('config','G-PLRGVLMB8S');
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
-      <nav class="topnav" aria-label="Site">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
         <a href="/#toolkit">Tools</a>
         <a href="/#services">Pricing</a>
         <a href="/#guides">Guides</a>
-                <a href="/about">About</a>
-<a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
       </nav>
     </div>
   </header>
@@ -49,42 +51,34 @@ gtag('config','G-PLRGVLMB8S');
       <article class="article">
         <div class="kicker">Legal</div>
         <h1>Privacy Policy</h1>
-        <p class="lede">Last updated: September 30, 2026. OutboundAuth is a free toolkit run by Saqib Naseer Khan. This policy explains what data is handled when you use it.</p>
+        <p class="lede">Last updated: November 30, 2026. OutboundAuth is a free toolkit run by Saqib Naseer Khan. This policy explains what data is handled when you use it.</p>
         <h2>Tool inputs stay in your browser</h2>
-        <p>The SPF, DKIM, DMARC, header, and subject-line tools run entirely in your browser. Records and headers you paste are analyzed locally on your device — they are not sent to, stored on, or logged by any OutboundAuth server.</p>
+        <p>The SPF, DKIM, DMARC, header, DMARC XML report, and subject-line tools run in your browser. Live domain health checks query public DNS-over-HTTPS endpoints directly without storing your domain or results on our servers.</p>
         <h2>No accounts</h2>
         <p>OutboundAuth does not require accounts and does not set its own tracking cookies or analytics identifiers.</p>
         <h2>Analytics cookies (with your consent)</h2>
         <p>We use Google Analytics 4 to understand how visitors use the site — for example, how many people visit each day, how long they stay, and which pages and traffic sources are most useful. Google Analytics sets cookies only after you click "Accept" on the cookie notice. If you click "Decline," no analytics cookies are set. You can change your choice at any time by clearing this site's data in your browser settings. Learn more in <a href="https://policies.google.com/privacy" rel="noopener">Google's Privacy Policy</a> and opt out via <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google's opt-out add-on</a>.</p>
-        <h2>Cookies and third-party advertising</h2>
-        <p>This site may display ads served by Google AdSense. Google uses cookies to serve ads based on your prior visits to this site and other websites. Google's use of advertising cookies enables it and its partners to serve ads to you based on your visit to this site and/or other sites on the internet. You may opt out of personalized advertising by visiting Google's Ads Settings. If no ads are currently displayed, this section describes what applies once advertising is enabled.</p>
+        <h2>Deliverability Copilot</h2>
+        <p>When you use the Deliverability Copilot, your messages are sent to our AI inference provider (Google Gemini) so it can generate answers. On the free tier, Google may use message content to improve its models. We do not store your chats, log them, or use them for any other purpose. Please don't paste passwords, API keys, or other credentials into the chat — the Copilot will never ask for them.</p>
         <h2>Contact information</h2>
         <p>If you contact Saqib by email or WhatsApp about services, the information you share (your name, domain, and message) is used only to respond to your inquiry and provide the requested service. It is never sold or shared with third parties for marketing.</p>
         <h2>Hosting</h2>
-        <p>The site is hosted on Netlify, which may collect standard technical logs (such as IP addresses and request times) to operate and secure its infrastructure. See Netlify's privacy policy for details.</p>
+        <p>The site and its serverless functions (including the Copilot API, REST API, and MCP endpoint) are hosted on Cloudflare Pages, which may process standard technical request metadata (such as IP addresses and request times) to operate, rate-limit, and secure its infrastructure. See Cloudflare's privacy policy for details.</p>
         <h2>Changes</h2>
         <p>If this policy changes, the updated version will be posted on this page with a revised date.</p>
         <h2>Contact</h2>
-        <h2>Deliverability Copilot</h2>
-<p>
-  When you use the Deliverability Copilot, your messages are sent to our
-  AI inference provider (Google Gemini) so it can generate answers. On
-  the free tier, Google may use message content to improve its models.
-  We do not store your chats, log them, or use them for any other purpose.
-  Please don't paste passwords, API keys, or other credentials into
-  the chat — the Copilot will never ask for them.
-</p>
-<p>Questions about this policy: <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a>.</p>
+        <p>Questions about this policy: <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a>.</p>
       </article>
     </div>
     <footer class="footer">
       <div>
         <p>Results are guidance, not a replacement for testing with your sending provider.</p>
-        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+        <p style="margin-top:6px">Contact: <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a> · +92 303 5544889</p>
       </div>
       <nav aria-label="Legal">
         <a href="/terms">Terms</a>
         <a href="/about">About</a>
+        <a href="/mcp">MCP server</a>
         <a href="/#guides">Guides</a>
       </nav>
     </footer>
@@ -97,6 +91,7 @@ gtag('config','G-PLRGVLMB8S');
   </div>
 </div>
 <script src="/consent.js"></script>
+<script src="/nav.js" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
