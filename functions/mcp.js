@@ -1496,7 +1496,8 @@ gtag('config','G-PLRGVLMB8S');
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
-      <nav class="topnav" aria-label="Site">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
         <a href="/#toolkit">Tools</a>
         <a href="/#services">Pricing</a>
         <a href="/#guides">Guides</a>
@@ -1614,21 +1615,14 @@ gtag('config','G-PLRGVLMB8S');
 
   <h3>Errors</h3>
   <p>Errors are JSON too — <code>{ "error": "…" }</code> — with HTTP 400 for bad input (for example a missing or invalid domain), 404 for an unknown <code>part</code>, and 502 when the live DNS lookup itself fails.</p>
-
-  <h3>Good to know</h3>
-  <ul>
-    <li><strong>Free, no API key.</strong> Version 1 needs no key and no sign-up. Keys and higher limits are planned for a later version.</li>
-    <li><strong>Fair use.</strong> Every call runs live DNS lookups. Cache results on your side, do not hammer the endpoint, and re-check at most every few minutes per domain.</li>
-    <li><strong>Read-only, nothing stored.</strong> The API only looks up public DNS records. Domains, bounce text and headers you send are analysed in the request and not kept.</li>
-    <li><strong>Same scores as the website and MCP.</strong> One engine powers the free toolkit on this site, the MCP server and this API.</li>
-  </ul>
 </section>
 
         <h2>Good to know</h2>
         <ul>
-          <li><strong>Free.</strong> No account, no API key, no sign-up.</li>
-          <li><strong>Read-only.</strong> The tools only look up public DNS records. Nothing is changed or stored.</li>
-          <li><strong>Same checks as the website.</strong> It runs the same deliverability checks as the free toolkit on this site.</li>
+          <li><strong>Free, no API key.</strong> Version 1 of the MCP server and REST API needs no key and no sign-up. Keys and higher limits are planned for a later version.</li>
+          <li><strong>Fair use.</strong> Every call runs live DNS lookups. Cache results on your side, do not hammer the endpoints, and re-check at most every few minutes per domain.</li>
+          <li><strong>Read-only, nothing stored.</strong> Both interfaces only look up public DNS records. Domains, bounce text and headers you send are analysed in the request and not kept.</li>
+          <li><strong>Same engine as the website.</strong> One engine powers the free toolkit on this site, the MCP server and the REST API.</li>
         </ul>
 
         <h2>Prefer a human to fix it?</h2>
@@ -1640,9 +1634,11 @@ gtag('config','G-PLRGVLMB8S');
     <footer class="footer">
       <div>
         <p>Results are guidance, not a replacement for testing with your sending provider.</p>
-        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+        <p style="margin-top:6px">Contact: <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a> · +92 303 5544889</p>
       </div>
       <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
         <a href="/about">About</a>
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
@@ -1650,7 +1646,7 @@ gtag('config','G-PLRGVLMB8S');
       </nav>
     </footer>
   </div>
-<script src="/chat-widget.js" defer></script>
+<script src="/nav.js" defer></script>
 </body>
 </html>
 `;
