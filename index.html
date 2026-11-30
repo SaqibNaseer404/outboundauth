@@ -40,14 +40,15 @@ gtag('config','G-PLRGVLMB8S');
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
-      <nav class="topnav" aria-label="Site">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
         <a href="#toolkit">Tools</a>
         <a href="#services">Pricing</a>
         <a href="#guides">Guides</a>
         <a href="#toolkit" data-goto-tab="contact-panel">Contact</a>
-                <a href="/about">About</a>
+        <a href="/about">About</a>
         <a href="/mcp">MCP</a>
-<a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
       </nav>
     </div>
   </header>
@@ -86,9 +87,9 @@ gtag('config','G-PLRGVLMB8S');
       </script>
       <div class="hero-note"><strong>Start with a record from your DNS panel</strong><p>These tools inspect what you paste. They do not publish changes to your domain.</p></div>
       <div class="hero-video">
-        <video controls preload="none" poster="film-poster.jpg" playsinline>
-          <source src="film.mp4" type="video/mp4">
-          Your browser does not support the video tag.
+        <video controls preload="metadata" poster="/film-poster.jpg" playsinline>
+          <source src="/film.mp4" type="video/mp4" />
+          <p>Your browser cannot play embedded MP4 video. <a href="/film.mp4">Download the 45-second walkthrough</a> or <a href="#toolkit">jump straight to the free tools</a>.</p>
         </video>
         <p class="video-caption">Watch: from spam folder to inbox in 45 seconds.</p>
       </div>
@@ -305,7 +306,7 @@ gtag('config','G-PLRGVLMB8S');
             <div class="field-row"><div class="field"><label for="help-name">Your name</label><input id="help-name" autocomplete="name" placeholder="Your name" /></div><div class="field"><label for="help-domain">Domain</label><input id="help-domain" inputmode="url" placeholder="example.com" /></div></div>
             <div class="field"><label for="help-type">What needs attention?</label><select id="help-type"><option>SPF setup or repair</option><option>DKIM setup or repair</option><option>DMARC rollout</option><option>Full deliverability review</option><option>Other email setup</option></select></div>
             <div class="field"><label for="help-details">Details</label><textarea id="help-details" placeholder="Tell me which sending platforms you use and what is going wrong."></textarea></div>
-            <div class="actions"><a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a><a class="btn" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener">WhatsApp: +92 303 5544889</a></div>
+            <div class="actions"><a class="btn primary" id="help-email" href="mailto:saqibnaseer077@gmail.com">Open pre-filled email →</a><a class="btn" id="help-wa" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener">Send via WhatsApp</a></div>
             <div class="service-note"><strong>Direct contact</strong><br><a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a><br>+92 303 5544889</div>
           </div>
         </section>
@@ -382,7 +383,14 @@ gtag('config','G-PLRGVLMB8S');
           <a class="btn" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%27m%20interested%20in%20monthly%20deliverability%20monitoring." target="_blank" rel="noopener">Order on WhatsApp</a>
         </div>
       </div>
-      <p style="text-align:center;margin-top:18px">Ordering starts with a WhatsApp chat, not a payment page — we agree the work first. Any question or dispute about an order, message me directly and I will sort it out myself.</p>
+      <div class="blueprint-upsell" style="margin-top:22px">
+        <div>
+          <strong>Prefer to fix it yourself? Get The Cold Email Deliverability Blueprint</strong>
+          <p>Copy-paste SPF, DKIM &amp; DMARC records, the 30-day warmup ramp, and the symptom → fix troubleshooting table. Instant download.</p>
+        </div>
+        <a class="btn primary" href="https://saqibnaseer.gumroad.com/l/pslbt" target="_blank" rel="noopener">Get the Blueprint — $50</a>
+      </div>
+      <p style="text-align:center;margin-top:18px;color:var(--muted);font-size:14px">Done-for-you packages start with a quick scoping chat — we confirm your setup first. Any question about an order, message me directly at <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a> or on WhatsApp.</p>
     </section>
 
     <section class="section" id="which-service" aria-labelledby="which-service-title">
@@ -443,16 +451,12 @@ gtag('config','G-PLRGVLMB8S');
       </div>
     </section>
 
-    <div class="guides-driver" id="guides-driver"><div class="guides-sticky"><section class="section" id="guides" aria-labelledby="guides-title">
+    <section class="section" id="guides" aria-labelledby="guides-title">
       <div class="section-head">
         <h2 id="guides-title">Deliverability guides</h2>
-        <p>Plain-language explainers on the records and reputation signals that decide whether your email reaches the inbox.</p>
-        <div class="guides-progress" aria-hidden="true">
-          <span class="guides-count">Guide <b id="guides-n">1</b> of 17</span>
-          <span class="guides-bar"><span id="guides-fill"></span></span>
-        </div>
+        <p>Seventeen plain-language explainers on the records and reputation signals that decide whether your email reaches the inbox.</p>
       </div>
-      <div class="guide-grid" id="guides-track">
+      <div class="guide-grid guides-collapsed" id="guides-grid">
         <a class="guide-card" href="/guides/how-to-test-email-deliverability" data-tilt="-5"><span class="guide-thumb"><img src="images/thumbs/deliverability-test.jpg" alt="" loading="lazy" width="640" height="360"></span>
           <div class="kicker">Guide · Deliverability testing</div>
           <h3>How to test your deliverability before you send</h3>
@@ -556,7 +560,10 @@ gtag('config','G-PLRGVLMB8S');
           <span class="go">Read the guide →</span>
         </a>
       </div>
-    </section></div></div>
+      <div class="guides-more-wrap">
+        <button class="btn" id="guides-toggle" type="button" aria-expanded="false">Show all 17 guides (11 more) →</button>
+      </div>
+    </section>
 
     <section class="section" id="start-here">
       <div class="guides-start">
@@ -657,7 +664,7 @@ gtag('config','G-PLRGVLMB8S');
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
   </a>
 
-  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+  <script>
     (function(){"use strict";
       var $=function(id){return document.getElementById(id);};
       function esc(s){return String(s).replace(/[&<>'"]/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'})[c];});}
@@ -678,8 +685,8 @@ gtag('config','G-PLRGVLMB8S');
       $('dmarc-build').addEventListener('click',function(){var pct=Math.max(0,Math.min(100,Number($('dmarc-pct').value)||0)),parts=['v=DMARC1','p='+$('dmarc-policy').value,'pct='+pct,'adkim='+$('dmarc-adkim').value,'aspf='+$('dmarc-aspf').value],rua=$('dmarc-rua').value.trim();if(rua)parts.push('rua=mailto:'+rua.replace(/^mailto:/i,''));var value=parts.join('; ')+';';$('dmarc-built').innerHTML='<div class="record-box"><code>Host: _dmarc<br>Value: '+esc(value)+'</code><button class="copy-btn" data-copy="'+esc(value)+'">Copy value</button></div>';});
       $('dkim-analyze').addEventListener('click',function(){var value=$('dkim-input').value.trim().replace(/^['"]|['"]$/g,''),selector=$('dkim-selector').value.trim(),domain=$('dkim-domain').value.trim();if(!value){renderResult('dkim-result','—','bad','Paste a record first','Use the DKIM TXT value from your provider.',[finding('bad','No DKIM value found','The field is empty.')]);return;}var tags=parseTags(value),f=[],points=100;if(!tags.v||tags.v.toUpperCase()==='DKIM1')f.push(finding('ok','Version is acceptable',tags.v?'v=DKIM1 is present.':'DKIM1 is the default when the tag is omitted.'));else{f.push(finding('bad','Unexpected DKIM version','Use v=DKIM1.'));points-=30;}var keyType=(tags.k||'rsa').toLowerCase();if(['rsa','ed25519'].indexOf(keyType)>-1)f.push(finding('ok','Recognized key type',keyType+' key declared.'));else{f.push(finding('warn','Unrecognized key type','Check the k= tag with your provider.'));points-=15;}if(tags.p===undefined){f.push(finding('bad','Public key tag is missing','Add the p= value supplied by your email provider.'));points-=45;}else if(!tags.p){f.push(finding('bad','Public key is revoked','An empty p= tag means the key is revoked.'));points-=45;}else if(/\s/.test(tags.p)){f.push(finding('warn','Whitespace inside the key','Remove copied spaces or line breaks from the public key value.'));points-=20;}else f.push(finding('ok','Public key is present',tags.p.length+' key characters found.'));var name=selector&&domain?selector+'._domainkey.'+domain:selector?selector+'._domainkey':'';if(name)f.push(finding('ok','Expected DNS host',name));else f.push(finding('warn','Selector or domain not supplied','Add them above to confirm the expected DNS hostname.'));points=Math.max(0,points);renderResult('dkim-result',String(points),points>=85?'ok':points>=60?'warn':'bad',points>=85?'DKIM record looks usable':'Review the record','Structural review only; cryptographic verification requires a signed email.',f,name?recordBox(name):'');});
       $('header-analyze').addEventListener('click',function(){var value=$('header-input').value.trim();if(!value){renderResult('header-result','—','bad','Paste headers first','Open “show original” or “view source” in your email client.',[finding('bad','No header text found','The field is empty.')]);return;}var lines=value.match(/(?:Authentication-Results|ARC-Authentication-Results):[\s\S]*?(?=\n[^\s]|$)/gi)||[],source=lines.join(' '),protocols=['spf','dkim','dmarc'],f=[],pass=0;protocols.forEach(function(name){var match=source.match(new RegExp('\\b'+name+'=(pass|fail|softfail|neutral|none|temperror|permerror)','i'));if(!match)f.push(finding('warn',name.toUpperCase()+' result not found','This header may not include an Authentication-Results verdict.'));else if(match[1].toLowerCase()==='pass'){pass++;f.push(finding('ok',name.toUpperCase()+'=pass','The receiving server recorded '+name.toUpperCase()+'=pass.'));}else f.push(finding('bad',name.toUpperCase()+' returned '+match[1].toLowerCase(),'Investigate the matching sender, domain and DNS configuration.'));});var score=Math.round(pass/3*100);renderResult('header-result',String(score),pass===3?'ok':pass>=1?'warn':'bad',pass===3?'All three checks passed':pass?'Some checks need attention':'No passing verdicts found','Read from the pasted Authentication-Results header.',f);});
-      function updateHelpLink(){var name=$('help-name').value.trim(),domain=$('help-domain').value.trim(),type=$('help-type').value,details=$('help-details').value.trim(),subject='Email authentication help'+(domain?' — '+domain:''),body='Name: '+(name||'Not provided')+'\nDomain: '+(domain||'Not provided')+'\nHelp needed: '+type+'\n\nDetails:\n'+(details||'Not provided');$('help-email').href='mailto:saqibnaseer077@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);}
-      ['help-name','help-domain','help-type','help-details'].forEach(function(id){$(id).addEventListener('input',updateHelpLink);$(id).addEventListener('change',updateHelpLink);});updateHelpLink();
+      function updateHelpLink(){var nameEl=$('help-name'),domEl=$('help-domain'),typeEl=$('help-type'),detEl=$('help-details');if(!nameEl||!domEl||!typeEl||!detEl)return;var name=nameEl.value.trim(),domain=domEl.value.trim(),type=typeEl.value,details=detEl.value.trim(),subject='Email authentication help'+(domain?' — '+domain:''),body='Name: '+(name||'Not provided')+'\nDomain: '+(domain||'Not provided')+'\nHelp needed: '+type+'\n\nDetails:\n'+(details||'Not provided');var emailBtn=$('help-email');if(emailBtn)emailBtn.href='mailto:saqibnaseer077@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);var waBtn=$('help-wa');if(waBtn)waBtn.href='https://wa.me/923035544889?text='+encodeURIComponent('Hi Saqib, I need help with '+type+(domain?' for '+domain:'')+(name?' ('+name+')':'')+(details?'. Details: '+details:'')+'.');}
+      ['help-name','help-domain','help-type','help-details'].forEach(function(id){var el=$(id);if(!el)return;el.addEventListener('input',updateHelpLink);el.addEventListener('change',updateHelpLink);});updateHelpLink();
       function updateSubjectMeter(){var n=$('subject-input').value.length;$('subject-count').textContent=n;$('subject-meter').style.width=Math.min(100,n/80*100)+'%';$('subject-meter').style.background=n>=30&&n<=60?'var(--ok)':n>80?'var(--bad)':'var(--warn)';}
       $('subject-input').addEventListener('input',updateSubjectMeter);
       $('subject-analyze').addEventListener('click',function(){var value=$('subject-input').value.trim();if(!value){renderResult('subject-result','—','bad','Enter a subject first','Write the exact subject you plan to send.',[finding('bad','No subject found','The field is empty.')]);return;}var f=[],points=100,n=value.length;if(n>=30&&n<=60)f.push(finding('ok','Useful length',n+' characters is concise and descriptive.'));else if(n<20){f.push(finding('warn','Very short subject',n+' characters may not give enough context.'));points-=12;}else if(n>80){f.push(finding('warn','Long subject',n+' characters may be cut off in many inboxes.'));points-=18;}else f.push(finding('ok','Reasonable length',n+' characters.'));var letters=value.match(/[A-Za-z]/g)||[],caps=value.match(/[A-Z]/g)||[],ratio=letters.length?caps.length/letters.length:0;if(ratio>.55&&letters.length>6){f.push(finding('warn','Too much capitalization','Sentence case usually feels more natural.'));points-=20;}else f.push(finding('ok','Capitalization looks natural','No excessive uppercase pattern found.'));var bangs=(value.match(/[!?]/g)||[]).length;if(bangs>1){f.push(finding('warn','Heavy punctuation',bangs+' exclamation or question marks can look promotional.'));points-=14;}else f.push(finding('ok','Punctuation is restrained','No excessive exclamation or question marks.'));var terms=['free','guaranteed','act now','urgent','winner','cash','limited time','100%','risk-free','buy now'],hits=terms.filter(function(t){return value.toLowerCase().indexOf(t)>-1;});if(hits.length){f.push(finding('warn','Promotional phrasing detected','Review: '+hits.join(', ')+'. Context matters; no single word guarantees spam filtering.'));points-=Math.min(25,hits.length*9);}else f.push(finding('ok','No obvious promotional phrases','The small heuristic list found no match.'));points=Math.max(0,points);renderResult('subject-result',String(points),points>=85?'ok':points>=60?'warn':'bad',points>=85?'Clean first impression':'Worth a quick rewrite','Heuristic review only; deliverability depends on far more than the subject.',f);});
@@ -882,67 +889,17 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script>
-/* Guides scroll-fan: pinned horizontal rail driven by scroll (desktop, no-reduced-motion only).
-   Mobile <900px and prefers-reduced-motion fall back to the plain grid (no JS changes needed). */
 (function(){
-  var driver=document.getElementById('guides-driver');
-  if(!driver)return;
-  var sticky=driver.querySelector('.guides-sticky');
-  var track=document.getElementById('guides-track');
-  var cards=Array.prototype.slice.call(track.querySelectorAll('.guide-card'));
-  var nEl=document.getElementById('guides-n'), fill=document.getElementById('guides-fill');
-  var mq=window.matchMedia('(min-width:900px)');
-  var rm=window.matchMedia('(prefers-reduced-motion:reduce)');
-  var travel=0, padStart=0, lastN=-1, tick=false;
-  function active(){return mq.matches&&!rm.matches;}
-  function measure(){
-    if(!active()){driver.style.height='';driver.classList.remove('guides-anim');travel=0;padStart=0;return;}
-    driver.classList.add('guides-anim');
-    /* Center the active card: pad the rail so card 0 starts centered and the
-       last card ends centered. travel covers the full centered journey. */
-    var cardW=(cards.length&&cards[0].offsetWidth)||340;
-    var viewW=sticky.clientWidth||window.innerWidth;
-    padStart=Math.max(0,(viewW-cardW)/2);
-    var maxX=Math.max(0,track.scrollWidth-viewW);
-    travel=maxX+2*padStart;
-    driver.style.height=(window.innerHeight+travel+Math.round(window.innerHeight*0.5))+'px';
-  }
-  function render(){
-    tick=false;
-    var on=active();
-    driver.classList.toggle('guides-anim',on);
-    if(!on){
-      if(lastN!==-2){
-        for(var k=0;k<cards.length;k++){cards[k].style.opacity='';cards[k].style.transform='';}
-        track.style.transform='';
-        if(nEl)nEl.textContent='9'; if(fill)fill.style.width='100%';
-        lastN=-2;
-      }
-      return;
-    }
-    var r=driver.getBoundingClientRect(), vh=window.innerHeight;
-    var scrollable=driver.offsetHeight-vh;
-    var p=scrollable>0?(-r.top/scrollable):1;
-    p=Math.max(0,Math.min(1,p));
-    var n=Math.round(p*(cards.length-1))+1;
-    track.style.transform='translate3d('+(padStart-p*travel).toFixed(1)+'px,0,0)';
-    for(var i=0;i<cards.length;i++){
-      var pi=p*cards.length-i+1;
-      pi=pi<0?0:(pi>1?1:pi);
-      var e=1-Math.pow(1-pi,3);
-      var tilt=parseFloat(cards[i].getAttribute('data-tilt')||'0',10);
-      cards[i].style.opacity=e.toFixed(3);
-      cards[i].style.transform='translateY('+((1-e)*70).toFixed(1)+'px) rotate('+((1-e)*tilt).toFixed(2)+'deg)';
-    }
-    if(n!==lastN){lastN=n;if(nEl)nEl.textContent=String(n);if(fill)fill.style.width=Math.round(n/cards.length*100)+'%';}
-  }
-  function request(){if(tick)return;tick=true;requestAnimationFrame(render);}
-  window.addEventListener('scroll',request,{passive:true});
-  window.addEventListener('resize',function(){measure();request();});
-  if(mq.addEventListener)mq.addEventListener('change',function(){measure();request();});
-  if(rm.addEventListener)rm.addEventListener('change',function(){measure();request();});
-  measure();render();
+  var grid=document.getElementById('guides-grid');
+  var btn=document.getElementById('guides-toggle');
+  if(!grid||!btn)return;
+  btn.addEventListener('click',function(){
+    var collapsed=grid.classList.toggle('guides-collapsed');
+    btn.setAttribute('aria-expanded',String(!collapsed));
+    btn.textContent=collapsed?'Show all 17 guides (11 more) →':'Show fewer guides';
+  });
 })();
 </script>
-<script src="/chat-widget.js" defer></script><script src="/chat-widget.js" defer></script><script src="/chat-widget.js" defer></script><script src="/chat-widget.js" defer></script></body>
+<script src="/nav.js" defer></script>
+<script src="/chat-widget.js" defer></script></body>
 </html>
