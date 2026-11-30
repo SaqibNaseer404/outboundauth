@@ -37,12 +37,14 @@ gtag('config','G-PLRGVLMB8S');
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
-      <nav class="topnav" aria-label="Site">
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
         <a href="/#toolkit">Tools</a>
         <a href="/#services">Pricing</a>
         <a href="/#guides">Guides</a>
-                <a href="/about">About</a>
-<a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
       </nav>
     </div>
   </header>
@@ -164,5 +166,6 @@ if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
 }
 </script>
+<script src="/nav.js" defer></script>
 </body>
 </html>
