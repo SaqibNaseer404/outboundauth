@@ -451,12 +451,16 @@ gtag('config','G-PLRGVLMB8S');
       </div>
     </section>
 
-    <section class="section" id="guides" aria-labelledby="guides-title">
+    <div class="guides-driver" id="guides-driver"><div class="guides-sticky"><section class="section" id="guides" aria-labelledby="guides-title">
       <div class="section-head">
         <h2 id="guides-title">Deliverability guides</h2>
-        <p>Seventeen plain-language explainers on the records and reputation signals that decide whether your email reaches the inbox.</p>
+        <p>Plain-language explainers on the records and reputation signals that decide whether your email reaches the inbox.</p>
+        <div class="guides-progress" aria-hidden="true">
+          <span class="guides-count">Guide <b id="guides-n">1</b> of 17</span>
+          <span class="guides-bar"><span id="guides-fill"></span></span>
+        </div>
       </div>
-      <div class="guide-grid guides-collapsed" id="guides-grid">
+      <div class="guide-grid" id="guides-track">
         <a class="guide-card" href="/guides/how-to-test-email-deliverability" data-tilt="-5"><span class="guide-thumb"><img src="images/thumbs/deliverability-test.jpg" alt="" loading="lazy" width="640" height="360"></span>
           <div class="kicker">Guide · Deliverability testing</div>
           <h3>How to test your deliverability before you send</h3>
@@ -560,10 +564,7 @@ gtag('config','G-PLRGVLMB8S');
           <span class="go">Read the guide →</span>
         </a>
       </div>
-      <div class="guides-more-wrap">
-        <button class="btn" id="guides-toggle" type="button" aria-expanded="false">Show all 17 guides (11 more) →</button>
-      </div>
-    </section>
+    </section></div></div>
 
     <section class="section" id="start-here">
       <div class="guides-start">
@@ -889,15 +890,66 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 <script>
+/* Guides scroll-fan: pinned horizontal rail driven by scroll (desktop, no-reduced-motion only).
+   Mobile <900px and prefers-reduced-motion fall back to the plain grid (no JS changes needed). */
 (function(){
-  var grid=document.getElementById('guides-grid');
-  var btn=document.getElementById('guides-toggle');
-  if(!grid||!btn)return;
-  btn.addEventListener('click',function(){
-    var collapsed=grid.classList.toggle('guides-collapsed');
-    btn.setAttribute('aria-expanded',String(!collapsed));
-    btn.textContent=collapsed?'Show all 17 guides (11 more) →':'Show fewer guides';
-  });
+  var driver=document.getElementById('guides-driver');
+  if(!driver)return;
+  var sticky=driver.querySelector('.guides-sticky');
+  var track=document.getElementById('guides-track');
+  var cards=Array.prototype.slice.call(track.querySelectorAll('.guide-card'));
+  var nEl=document.getElementById('guides-n'), fill=document.getElementById('guides-fill');
+  var mq=window.matchMedia('(min-width:900px)');
+  var rm=window.matchMedia('(prefers-reduced-motion:reduce)');
+  var travel=0, padStart=0, lastN=-1, tick=false;
+  function active(){return mq.matches&&!rm.matches;}
+  function measure(){
+    if(!active()){driver.style.height='';driver.classList.remove('guides-anim');travel=0;padStart=0;return;}
+    driver.classList.add('guides-anim');
+    /* Center the active card: pad the rail so card 0 starts centered and the
+       last card ends centered. travel covers the full centered journey. */
+    var cardW=(cards.length&&cards[0].offsetWidth)||340;
+    var viewW=sticky.clientWidth||window.innerWidth;
+    padStart=Math.max(0,(viewW-cardW)/2);
+    var maxX=Math.max(0,track.scrollWidth-viewW);
+    travel=maxX+2*padStart;
+    driver.style.height=(window.innerHeight+travel+Math.round(window.innerHeight*0.5))+'px';
+  }
+  function render(){
+    tick=false;
+    var on=active();
+    driver.classList.toggle('guides-anim',on);
+    if(!on){
+      if(lastN!==-2){
+        for(var k=0;k<cards.length;k++){cards[k].style.opacity='';cards[k].style.transform='';}
+        track.style.transform='';
+        if(nEl)nEl.textContent='9'; if(fill)fill.style.width='100%';
+        lastN=-2;
+      }
+      return;
+    }
+    var r=driver.getBoundingClientRect(), vh=window.innerHeight;
+    var scrollable=driver.offsetHeight-vh;
+    var p=scrollable>0?(-r.top/scrollable):1;
+    p=Math.max(0,Math.min(1,p));
+    var n=Math.round(p*(cards.length-1))+1;
+    track.style.transform='translate3d('+(padStart-p*travel).toFixed(1)+'px,0,0)';
+    for(var i=0;i<cards.length;i++){
+      var pi=p*cards.length-i+1;
+      pi=pi<0?0:(pi>1?1:pi);
+      var e=1-Math.pow(1-pi,3);
+      var tilt=parseFloat(cards[i].getAttribute('data-tilt')||'0',10);
+      cards[i].style.opacity=e.toFixed(3);
+      cards[i].style.transform='translateY('+((1-e)*70).toFixed(1)+'px) rotate('+((1-e)*tilt).toFixed(2)+'deg)';
+    }
+    if(n!==lastN){lastN=n;if(nEl)nEl.textContent=String(n);if(fill)fill.style.width=Math.round(n/cards.length*100)+'%';}
+  }
+  function request(){if(tick)return;tick=true;requestAnimationFrame(render);}
+  window.addEventListener('scroll',request,{passive:true});
+  window.addEventListener('resize',function(){measure();request();});
+  if(mq.addEventListener)mq.addEventListener('change',function(){measure();request();});
+  if(rm.addEventListener)rm.addEventListener('change',function(){measure();request();});
+  measure();render();
 })();
 </script>
 <script src="/nav.js" defer></script>
