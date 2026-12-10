@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="DMARC reports tell you exactly who is sending mail as your domain. Learn what rua and ruf reports contain, how to read them, and what to fix when they show failures." />
+  <meta property="og:title" content="How to Read DMARC Reports (rua/ruf) — OutboundAuth" />
+  <meta property="og:description" content="Aggregate and forensic DMARC reports in plain language: what each field means, how to spot spoofing, and the fixes each failure points to." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://outboundauth.com/guides/how-to-read-dmarc-reports" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/guides/how-to-read-dmarc-reports" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>How to Read DMARC Reports (rua/ruf) and Act on Them — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/#guides">Guides</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#guides">← All guides</a>
+      <article class="article">
+        <div class="kicker">Guide · DMARC reports</div>
+        <h1>How to read DMARC reports (rua/ruf) and act on them</h1>
+        <p class="lede">Once DMARC is on, mailbox providers start sending you reports about every email that claims to come from your domain. Those reports are the only honest record of who is really sending as you — and whether any of it is failing. Here's how to read them and what to do with what you find.</p>
+
+        <h2>What are DMARC reports?</h2>
+        <p>DMARC reports are feedback messages that receiving servers (Gmail, Outlook, Yahoo and others) send to the address you name in your DMARC record. They come in two kinds:</p>
+        <ul>
+          <li><span class="inline">rua</span> — aggregate reports. A daily summary, one per receiving provider, listing every IP that sent mail as your domain, how many messages each sent, and whether SPF and DKIM passed or failed for them. This is the report you will actually use.</li>
+          <li><span class="inline">ruf</span> — forensic (failure) reports. Individual copies of messages that failed DMARC, sent in near real time. Most large providers send very few of these, and many send none at all, for privacy reasons — so don't build your process around them.</li>
+        </ul>
+        <p>If you only set one, set <span class="inline">rua</span>. It is the reliable one, and it is enough to run a safe DMARC rollout.</p>
+
+        <h2>How do I turn DMARC reports on?</h2>
+        <p>Add the <span class="inline">rua</span> tag (and optionally <span class="inline">ruf</span>) to your DMARC record at <span class="inline">_dmarc.yourdomain.com</span>. A record with reporting switched on looks like this:</p>
+        <div class="record-box"><code>v=DMARC1; p=none; rua=mailto:dmarc-reports@yourdomain.com; ruf=mailto:dmarc-forensic@yourdomain.com; fo=1;</code></div>
+        <p>Use a dedicated mailbox for reports, not your main inbox — a busy domain can receive dozens of reports a day. The <span class="inline">fo=1</span> tag asks providers to send a forensic report whenever any authentication check fails; without it, you only get one when all checks fail. If you haven't published a DMARC record yet, start with the <a href="/guides/dmarc-guide">DMARC rollout guide</a> first — reports only flow once the record exists.</p>
+
+        <h2>What does an aggregate (rua) report actually contain?</h2>
+        <p>Aggregate reports arrive as <span class="inline">XML</span> files, usually zipped, attached to an email. Raw XML is hard to read, so use a parser — the free <a href="/dmarc-report-analyzer">DMARC report analyzer</a> on this site turns a report file into a readable table. Each row in a report answers four questions:</p>
+        <ul>
+          <li><strong>Who sent it?</strong> The source IP address, and usually the reverse-DNS name behind it, which often names the sending service (your Google Workspace, your cold email tool, your invoicing app).</li>
+          <li><strong>How much?</strong> The message count from that IP in the reporting period.</li>
+          <li><strong>Did it pass?</strong> The SPF and DKIM results, plus whether each was <em>aligned</em> with your domain — a pass only counts toward DMARC if it aligns. See the <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a> for why alignment matters.</li>
+          <li><strong>What happened to it?</strong> The disposition — none, quarantine, or reject — which tells you what the receiver did with failing mail under your current policy.</li>
+        </ul>
+
+        <h2>How do I read a report without going blind?</h2>
+        <p>Don't read raw XML line by line. Parse it, then scan for three things:</p>
+        <ol>
+          <li><strong>Senders you don't recognise.</strong> An IP or hostname you can't place is either a service you forgot about or someone spoofing your domain. Look it up before you do anything else.</li>
+          <li><strong>Legitimate senders failing.</strong> Your own tools showing SPF or DKIM failures — or passes that aren't aligned — are the most common finding, and the most useful. Each one is a fix waiting to happen.</li>
+          <li><strong>The failure rate.</strong> If 100% of a sender's mail passes, that sender is done. If a sender fails 100% of the time, it needs fixing before you tighten your policy. A mixed rate usually means only some of its mail is signed or aligned.</li>
+        </ol>
+        <p>During a rollout, check reports once a week. Once you're at <span class="inline">p=reject</span>, once a month is enough — plus a check whenever you add a new sending tool.</p>
+
+        <h2>What should I do when a report shows a failure?</h2>
+        <p>Match the failure to its fix:</p>
+        <ul>
+          <li><strong>A real service fails SPF</strong> — its sending IPs aren't in your SPF record. Add the service's <span class="inline">include:</span> or IP range, and watch the <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit</a> while you do.</li>
+          <li><strong>A real service fails DKIM</strong> — its signing isn't set up, or the selector in DNS doesn't match. Turn DKIM on in the service and publish the key it gives you.</li>
+          <li><strong>SPF or DKIM passes but isn't aligned</strong> — the service signs or sends from its own domain instead of yours. Set up a custom sending domain or custom DKIM domain in the service so the check matches your domain.</li>
+          <li><strong>An unknown sender fails everything</strong> — that's spoofing, and it's exactly what DMARC exists to stop. Don't "fix" it. Once your real senders all pass, move your policy toward <span class="inline">p=reject</span> and let receivers block it.</li>
+        </ul>
+        <p>Never tighten your policy while a legitimate sender is still failing. Fix first, verify in the next round of reports, then move to <span class="inline">p=quarantine</span> and finally <span class="inline">p=reject</span>.</p>
+
+        <h2>Why am I not getting any reports?</h2>
+        <p>Four usual causes, in order of likelihood:</p>
+        <ul>
+          <li><strong>No <span class="inline">rua</span> tag in your record.</strong> Reports only go where the record points. Check your record with the <a href="/#toolkit">free DMARC audit tool</a>.</li>
+          <li><strong>The report mailbox filters them.</strong> Aggregate reports arrive as zipped XML attachments, which some spam filters catch. Check spam, and whitelist the sending providers.</li>
+          <li><strong>Too little mail volume.</strong> Providers only report on mail they actually received from your domain. A domain that sends a handful of emails a week may get reports only some days.</li>
+          <li><strong>Providers send on their own schedule.</strong> Aggregate reports are daily at best, and some providers send less often. Give a new record 48 hours before concluding nothing is coming.</li>
+        </ul>
+
+        <h2>How often should I check DMARC reports?</h2>
+        <p>Weekly while you're rolling out DMARC or adding new senders — that's when reports catch real problems. Monthly once you're at <span class="inline">p=reject</span> with a stable set of senders. And always check the week after you change anything: a new cold email tool, a new CRM, a new subdomain. A report you never read is just inbox clutter; a report you read once a week is the cheapest deliverability monitoring there is.</p>
+
+        <div class="cta-box">
+          <h3>Want your DMARC reports read for you?</h3>
+          <p>I monitor reports weekly, fix failing senders, and move your domain safely to p=reject — for cold emailers and businesses.</p>
+          <a class="btn primary" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20read%20your%20DMARC%20reports%20guide%20and%20want%20help%20with%20my%20reports." target="_blank" rel="noopener">WhatsApp Saqib</a>
+          <a class="btn" href="/#services" style="margin-left:8px">See packages</a>
+        </div>
+      </article>
+    </div>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
