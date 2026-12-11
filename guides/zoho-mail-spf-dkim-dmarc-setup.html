@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Set up SPF, DKIM and DMARC for Zoho Mail with the exact Admin Console clicks and copy-paste DNS records — including the current SPF include and the MX warning." />
+  <meta property="og:title" content="Zoho Mail SPF, DKIM &amp; DMARC Setup — OutboundAuth" />
+  <meta property="og:description" content="The exact clicks to authenticate your Zoho Mail domain: the current SPF record, a DKIM selector, a safe DMARC start, and the MX records to copy from your own console." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://outboundauth.com/guides/zoho-mail-spf-dkim-dmarc-setup" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/guides/zoho-mail-spf-dkim-dmarc-setup" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Zoho Mail SPF, DKIM &amp; DMARC Setup: Step-by-Step — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/#guides">Guides</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#guides">← All guides</a>
+      <article class="article">
+        <div class="kicker">Guide · Zoho Mail</div>
+        <h1>Zoho Mail SPF, DKIM &amp; DMARC setup: the exact clicks</h1>
+        <p class="lede">Zoho Mail will happily send from your domain before it is authenticated — and receiving servers will quietly distrust that mail. The fix is three DNS records, set up in the right order: SPF first, then DKIM, then DMARC in monitor mode. Here are the exact Admin Console clicks and the records to publish.</p>
+
+        <h2>What do you need before you start?</h2>
+        <p>You need two logins: a Zoho Mail <strong>Administrator or Super Administrator</strong> account, and access to the <strong>DNS host</strong> where your domain's name servers point — that is where every record in this guide gets published, not inside Zoho. Your domain should already be added and verified in the Zoho Mail Admin Console. One warning up front: older tutorials show the SPF include as <span class="inline">include:zoho.com</span>. That is out of date. Zoho's current value is below, and the value shown in your own Admin Console always wins over any guide, including this one.</p>
+
+        <h2>Step 1: Add the SPF record in your DNS</h2>
+        <p>If Zoho Mail is the only service that sends as your domain, add this <span class="inline">TXT</span> record at the root of your domain (host <span class="inline">@</span>):</p>
+        <div class="record-box"><code>v=spf1 include:zohomail.com -all</code></div>
+        <p>If you use several Zoho services to send, Zoho instead recommends <span class="inline">v=spf1 include:one.zoho.com -all</span>, which covers them without stacking extra lookups. And if other tools also send as your domain — a CRM, an invoicing app, a cold email tool — do not add a second SPF record. A domain can have <strong>only one</strong>; merge every sender into a single record and end it with <span class="inline">~all</span> while you are still finding senders, for example <span class="inline">v=spf1 include:zohomail.com include:spf.google.com ~all</span>. The <a href="/guides/spf-explained">SPF guide</a> explains the syntax, and the <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a> covers what happens when the includes pile up.</p>
+        <p>Then verify it in Zoho: sign in to the Admin Console, open <strong>Domains</strong>, select your domain, go to <strong>Email Configuration → SPF</strong>, and click <strong>Verify SPF Record</strong>, then <strong>Verify</strong>. If it fails, DNS may simply not have propagated yet — changes can take 12 to 24 hours depending on the TTL. Wait and verify again rather than editing the record.</p>
+
+        <h2>Step 2: Create a DKIM selector in the Admin Console</h2>
+        <p>DKIM is what signs your outgoing mail so receivers can prove it is genuine. In the Admin Console, open <strong>Domains</strong>, select your domain, go to <strong>Email Configuration → DKIM</strong>, and click <strong>Add</strong>. Give the selector a name — <span class="inline">zoho</span> is the obvious choice — and pick a key length. Choose <strong>2048 bits</strong> for the stronger key; only fall back to 1024 bits if your DNS host refuses the longer record. Click <strong>Add</strong> and Zoho generates a <span class="inline">TXT</span> value for you to copy in full.</p>
+
+        <h2>Step 3: Publish the DKIM record, then verify and enable it</h2>
+        <p>At your DNS host, add a <span class="inline">TXT</span> record with host <span class="inline">zoho._domainkey</span> and paste the entire value Zoho generated — every character, no trimming. Most DNS hosts append your domain automatically, so enter only <span class="inline">zoho._domainkey</span>; typing the full <span class="inline">zoho._domainkey.yourdomain.com</span> at those hosts creates a doubled domain that will never verify. Back in the Admin Console, click <strong>Verify</strong> next to the selector. Once it verifies, Zoho prompts you to enable DKIM — choose to <strong>enable it immediately</strong>, and make the selector the default if asked. A verified selector that was never enabled signs nothing, which is the single most common Zoho DKIM mistake.</p>
+        <p>One limit to know: Zoho does not DKIM-sign mail for domains using Email Routing or an Outbound Gateway, because that mail is not delivered directly by Zoho. If your setup uses either, DKIM has to be handled at the gateway instead. The <a href="/guides/dkim-explained">DKIM guide</a> explains selectors in more depth.</p>
+
+        <h2>Step 4: Point your MX records at Zoho — only when you are ready</h2>
+        <p>MX records control <em>incoming</em> mail, so change them only when your mailboxes are ready to receive in Zoho. The generic values are:</p>
+        <div class="record-box"><code>10 mx.zoho.com<br>20 mx2.zoho.com<br>50 mx3.zoho.com</code></div>
+        <p>But treat that table as a reference, not gospel: Zoho hosts organisations in different data centres, and the correct ending — <span class="inline">.com</span>, <span class="inline">.eu</span>, <span class="inline">.in</span> and others — depends on where yours lives. Copy the exact MX values from the <strong>Tools &amp; Configurations</strong> section of your own Admin Console, and delete the old provider's MX records, because leftovers conflict and can lose incoming mail.</p>
+
+        <h2>Step 5: Add DMARC — start at p=none</h2>
+        <p>With SPF and DKIM passing, add DMARC. Zoho can generate the record for you: in the Admin Console open <strong>Domains</strong>, select your domain, go to <strong>Email Configuration → DMARC</strong>, choose <strong>Do nothing</strong> as the action for failed mail, enter an aggregate report address you control, and click <strong>Generate</strong>. Publish the result as a <span class="inline">TXT</span> record at host <span class="inline">_dmarc</span>. It will look like this:</p>
+        <div class="record-box"><code>v=DMARC1; p=none; rua=mailto:dmarc@yourdomain.com;</code></div>
+        <p>Starting at <span class="inline">p=none</span> is monitor mode: receivers check your mail and send reports, but act on nothing. Watch those reports for a week or two — the <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a> shows how — confirm every legitimate sender passes, and only then move to <span class="inline">p=quarantine</span> and eventually <span class="inline">p=reject</span>, following the <a href="/guides/dmarc-guide">DMARC rollout guide</a>. If the generator asks about alignment, leave both SPF and DKIM on <strong>Relaxed</strong> unless you have a specific reason not to.</p>
+
+        <h2>How do you verify everything is working?</h2>
+        <p>Send a test email from your Zoho mailbox to another inbox, open the original headers, and look for <span class="inline">spf=pass</span>, <span class="inline">dkim=pass</span> and <span class="inline">dmarc=pass</span> in the authentication results. Paste those headers into the <a href="/#toolkit">free email header analyser</a> for a readable breakdown, and run the <a href="/#toolkit">SPF and DMARC audit tools</a> on your domain to review the records you published. If you use Google Workspace or Microsoft 365 on another domain, the clicks differ — see the <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Google Workspace setup guide</a> and the <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>.</p>
+
+        <h2>What are the most common Zoho setup mistakes?</h2>
+        <ul>
+          <li><strong>Using the old include:zoho.com.</strong> Current Zoho Mail SPF is <span class="inline">include:zohomail.com</span> — or <span class="inline">include:one.zoho.com</span> for several Zoho services.</li>
+          <li><strong>Publishing two SPF records.</strong> Multiple records invalidate SPF entirely; merge every sender into one.</li>
+          <li><strong>Doubling the DKIM host name.</strong> At most DNS hosts the host is just <span class="inline">zoho._domainkey</span> — the domain is added for you.</li>
+          <li><strong>Verifying DKIM but never enabling it.</strong> Verification alone signs nothing; enable the selector and make it the default.</li>
+          <li><strong>Copying generic MX records.</strong> The right values depend on your data centre — copy them from your own Admin Console.</li>
+          <li><strong>Starting DMARC at p=reject.</strong> One forgotten sending service and its mail starts bouncing. Monitor first.</li>
+        </ul>
+
+        <div class="cta-box">
+          <h3>Want authentication done for you, correctly the first time?</h3>
+          <p>I set up SPF, DKIM and DMARC for Zoho Mail and cold email sending tools — DNS records, key generation, verification, and monitoring.</p>
+          <a class="btn primary" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20read%20your%20Zoho%20Mail%20setup%20guide%20and%20want%20help%20with%20authentication." target="_blank" rel="noopener">WhatsApp Saqib</a>
+          <a class="btn" href="/#services" style="margin-left:8px">See packages</a>
+        </div>
+      </article>
+    </div>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/zoho-mail-spf-dkim-dmarc-setup">Zoho Mail setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
