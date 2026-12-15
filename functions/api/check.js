@@ -10,7 +10,7 @@
 // Usage:
 //   GET  /api/check?domain=example.com               full domain health report
 //   GET  /api/check?domain=example.com&part=dmarc    one section only:
-//                                                    spf | dmarc | dkim | mx | blacklists
+//                                                    spf | dmarc | dkim | mx | blacklists | extras
 //   POST /api/check  {"code": "550 5.1.1"}           bounce analysis
 //   POST /api/check  {"bounce_text": "<bounce>"}     bounce analysis
 //   POST /api/check  {"headers": "<raw headers>"}    email header analysis
@@ -634,7 +634,7 @@ async function buildFullReport(domain) {
   const mxHosts = parseMx(mxAnswers);
   const mx = mxSection(mxAnswers);
   const dkim = dkimSection(dkimFound);
-  const bl = await evalBlacklist(domain, mxHosts);
+  const [bl, extras] = await Promise.all([evalBlacklist(domain, mxHosts), evalExtras(domain)]);
 
   const parts = [
     { w: 30, p: spf.points }, { w: 25, p: dkim.score }, { w: 25, p: dmarc.points }, { w: 10, p: mx.score },
@@ -661,19 +661,70 @@ async function buildFullReport(domain) {
     dmarc: dmarcSection(dmarc),
     mx,
     blacklists: blacklistsSection(bl),
+    extras,
     problems: problems.slice(0, 5),
     fix_order: 'Authentication first (SPF, then DKIM, then DMARC), then any blacklist listing, then MX issues.',
     source: SOURCE,
   };
 }
 
-const PARTS = ['spf', 'dmarc', 'dkim', 'mx', 'blacklists'];
+
+/* ---------------- BIMI / MTA-STS / TLS-RPT (informational, not scored) ---------------- */
+
+function txtRecord(answers, prefix) {
+  if (!answers) return null;
+  for (const a of answers) {
+    const d = String(a.d || '').trim();
+    if (d.toLowerCase().startsWith(prefix)) return d;
+  }
+  return null;
+}
+
+async function evalExtras(domain) {
+  const [bimiRes, stsRes, tlsRes] = await Promise.all([
+    doh('default._bimi.' + domain, 'TXT'),
+    doh('_mta-sts.' + domain, 'TXT'),
+    doh('_smtp._tls.' + domain, 'TXT'),
+  ]);
+  const findings = [];
+
+  const bimi = bimiRes.ok ? txtRecord(bimiRes.answers, 'v=bimi1') : null;
+  if (bimi) {
+    findings.push(f('ok', 'BIMI record found',
+      'Your logo can show in supporting inboxes (Gmail, Yahoo, Apple Mail) once DMARC is at quarantine or reject. Record: ' + bimi));
+  } else {
+    findings.push(f('warn', 'No BIMI record',
+      'BIMI puts your logo next to your mail in Gmail and Yahoo. It needs DMARC at quarantine or reject first, then a default._bimi TXT record pointing at your logo.'));
+  }
+
+  const sts = stsRes.ok ? txtRecord(stsRes.answers, 'v=stsv1') : null;
+  if (sts) {
+    findings.push(f('ok', 'MTA-STS record found',
+      'Sending servers are told to use encrypted TLS when delivering to you. Record: ' + sts));
+  } else {
+    findings.push(f('warn', 'No MTA-STS record',
+      'MTA-STS forces encrypted delivery to your mail servers and blocks downgrade attacks. It needs a _mta-sts TXT record plus a policy file hosted at mta-sts.' + domain + '/.well-known/mta-sts.txt.'));
+  }
+
+  const tls = tlsRes.ok ? txtRecord(tlsRes.answers, 'v=tlsrptv1') : null;
+  if (tls) {
+    findings.push(f('ok', 'TLS-RPT record found',
+      'Receivers can report TLS delivery problems to you. Record: ' + tls));
+  } else {
+    findings.push(f('warn', 'No TLS-RPT record',
+      'TLS-RPT asks receivers to report encrypted-delivery failures, so silent TLS problems become visible. One _smtp._tls TXT record with a report address turns it on.'));
+  }
+
+  return { bimi, mta_sts: sts, tls_rpt: tls, findings };
+}
+
+const PARTS = ['spf', 'dmarc', 'dkim', 'mx', 'blacklists', 'extras'];
 
 async function handleGet(request) {
   const url = new URL(request.url);
   const domainRaw = url.searchParams.get('domain');
   if (!domainRaw || !domainRaw.trim()) {
-    return errorResponse(400, 'Missing domain. Usage: GET /api/check?domain=example.com for the full report, or add &part=spf|dmarc|dkim|mx|blacklists for one section.');
+    return errorResponse(400, 'Missing domain. Usage: GET /api/check?domain=example.com for the full report, or add &part=spf|dmarc|dkim|mx|blacklists|extras for one section.');
   }
   const domain = cleanDomain(domainRaw);
   if (!domain) {
@@ -708,6 +759,10 @@ async function handleGet(request) {
     const res = await doh(domain, 'MX');
     if (!res.ok) return errorResponse(502, 'Live DNS lookup failed — try again in a moment.');
     return jsonResponse({ domain, part, mx: mxSection(res.answers), source: SOURCE });
+  }
+  if (part === 'extras') {
+    const extras = await evalExtras(domain);
+    return jsonResponse({ domain, part, extras, source: SOURCE });
   }
   // part === 'blacklists'
   const mxRes = await doh(domain, 'MX');
