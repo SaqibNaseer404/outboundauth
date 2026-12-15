@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Free SPF record generator: pick your email services, get a copy-paste SPF record, with the 10-lookup warning built in." />
+  <meta property="og:title" content="SPF Generator — Build a Correct SPF Record Free | OutboundAuth" />
+  <meta property="og:description" content="Free SPF record generator: pick your email services, get a copy-paste SPF record, with the 10-lookup warning built in." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://outboundauth.com/spf-generator" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/spf-generator" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>SPF Generator — Build a Correct SPF Record Free | OutboundAuth</title>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where does the SPF record go?", "acceptedAnswer": {"@type": "Answer", "text": "As a TXT record on your root domain, host @, in your DNS settings. One SPF record per domain \u2014 edit the existing one rather than adding a second."}}, {"@type": "Question", "name": "Should I end with -all or ~all?", "acceptedAnswer": {"@type": "Answer", "text": "Use ~all while you are still discovering senders. Once every legitimate sender is listed and verified, switch to -all for real protection."}}, {"@type": "Question", "name": "What if my provider is not listed?", "acceptedAnswer": {"@type": "Answer", "text": "Use the extra field with their include value \u2014 every sending service publishes one in its setup docs, in the form include:their-domain.com."}}, {"@type": "Question", "name": "How do I check the record after publishing?", "acceptedAnswer": {"@type": "Answer", "text": "Wait a few minutes for DNS, then run the SPF checker. It reads the live record and counts lookups against the limit of 10."}}]}
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#toolkit">← All tools</a>
+      <article class="article">
+        <div class="kicker">Free tool</div>
+        <h1>SPF generator: build your record in seconds</h1>
+        <p class="lede">Pick every service that sends email for your domain. We build the record; you paste it into DNS.</p>
+        
+        <form id="gen-form">
+          <div class="field">
+            <label>Which services send email for your domain?</label>
+            <div class="actions" id="providers">
+              <button type="button" class="btn prov" data-inc="include:_spf.google.com">Google Workspace</button>
+              <button type="button" class="btn prov" data-inc="include:spf.protection.outlook.com">Microsoft 365</button>
+              <button type="button" class="btn prov" data-inc="include:zohomail.com">Zoho Mail</button>
+              <button type="button" class="btn prov" data-inc="include:sendgrid.net">SendGrid</button>
+              <button type="button" class="btn prov" data-inc="include:mailgun.org">Mailgun</button>
+              <button type="button" class="btn prov" data-inc="include:amazonses.com">Amazon SES</button>
+              <button type="button" class="btn prov" data-inc="include:spf.brevo.com">Brevo</button>
+              <button type="button" class="btn prov" data-inc="include:_spf.salesforce.com">Salesforce</button>
+              <button type="button" class="btn prov" data-inc="include:servers.mcsv.net">Mailchimp</button>
+              <button type="button" class="btn prov" data-inc="include:spf.mandrillapp.com">Mandrill</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="extra">Extra include or IP <span class="hint">(optional, e.g. include:example.com or ip4:203.0.113.10)</span></label>
+            <input id="extra" type="text" placeholder="include:your-sender.com" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="policy">Ending policy</label>
+            <select id="policy">
+              <option value="-all" selected>-all (hardfail — recommended once every sender is listed)</option>
+              <option value="~all">~all (softfail — while testing)</option>
+            </select>
+          </div>
+        </form>
+        <div id="result" class="result visible" aria-live="polite"></div>
+        <h2>How to publish your SPF record</h2>
+        <p>Add the generated value as a TXT record on your root domain (host <code>@</code>) in your DNS settings. One SPF record only — if one already exists, edit it instead of adding a second. Give DNS a few minutes, then verify with the <a href="/spf-checker">SPF checker</a>.</p>
+        <h2>Watch the 10-lookup limit</h2>
+        <p>Every include costs DNS lookups, including lookups nested inside the provider's own record. Past 10, SPF fails for everyone. This generator counts your includes, but the true total is only visible live — the <a href="/guides/spf-10-lookup-limit">10-lookup limit guide</a> shows how to count properly and what to remove. And remember SPF is one of three: you also need <a href="/dkim-checker">DKIM signing</a> and a <a href="/dmarc-generator">DMARC policy</a>.</p>
+
+        <h2>Common questions</h2>
+        <h3>Where does the SPF record go?</h3><p>As a TXT record on your root domain, host @, in your DNS settings. One SPF record per domain — edit the existing one rather than adding a second.</p><h3>Should I end with -all or ~all?</h3><p>Use ~all while you are still discovering senders. Once every legitimate sender is listed and verified, switch to -all for real protection.</p><h3>What if my provider is not listed?</h3><p>Use the extra field with their include value — every sending service publishes one in its setup docs, in the form include:their-domain.com.</p><h3>How do I check the record after publishing?</h3><p>Wait a few minutes for DNS, then run the SPF checker. It reads the live record and counts lookups against the limit of 10.</p>
+      </article>
+    </div>
+
+  <footer class="footer">
+    <div><strong>OutboundAuth</strong><br /><span>Email authentication, explained in plain words.</span></div>
+    <nav aria-label="Footer">
+      <a href="/spf-checker">SPF checker</a>
+      <a href="/dkim-checker">DKIM checker</a>
+      <a href="/dmarc-checker">DMARC checker</a>
+      <a href="/mx-lookup">MX lookup</a>
+      <a href="/blacklist-checker">Blacklist checker</a>
+      <a href="/email-header-analyzer">Header analyzer</a>
+      <a href="/spf-generator">SPF generator</a>
+      <a href="/dmarc-generator">DMARC generator</a>
+      <a href="/guides">All guides</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/about">About</a>
+    </nav>
+  </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+
+<script>
+(function () {
+  var selected = {};
+  var result = document.getElementById('result');
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function render() {
+    var incs = Object.keys(selected).filter(function (k) { return selected[k]; });
+    var extra = document.getElementById('extra').value.trim();
+    if (extra) incs.push(extra);
+    var policy = document.getElementById('policy').value;
+    var record = 'v=spf1' + (incs.length ? ' ' + incs.join(' ') : '') + ' ' + policy;
+    var warn = incs.length > 6 ? '<p class="hint">That is a lot of senders — check the live lookup count after publishing. The limit is 10 including nested lookups.</p>' : '';
+    result.innerHTML = '<p class="hint">Your SPF record — publish as a TXT record on your root domain (host @):</p>' +
+      '<div class="record-box"><button class="copy-btn" type="button" id="copy">Copy</button><code>' + esc(record) + '</code></div>' + warn +
+      '<div class="service-note"><strong>Not sure every sender is listed?</strong> Missing one means their mail fails. Our $149 setup audits every sender first, then publishes in the safe order. <a href="/#services">See pricing</a>.</div>';
+    document.getElementById('copy').addEventListener('click', function () {
+      navigator.clipboard.writeText(record).then(function () {
+        document.getElementById('copy').textContent = 'Copied';
+      });
+    });
+  }
+  document.querySelectorAll('.prov').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var inc = btn.getAttribute('data-inc');
+      selected[inc] = !selected[inc];
+      btn.classList.toggle('primary', !!selected[inc]);
+      render();
+    });
+  });
+  document.getElementById('extra').addEventListener('input', render);
+  document.getElementById('policy').addEventListener('change', render);
+  render();
+})();
+</script>
+
+</body>
+</html>

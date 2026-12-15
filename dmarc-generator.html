@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Free DMARC record generator: choose your policy, add a report address, get a copy-paste DMARC record with the safe rollout explained." />
+  <meta property="og:title" content="DMARC Generator — Build a DMARC Record Free | OutboundAuth" />
+  <meta property="og:description" content="Free DMARC record generator: choose your policy, add a report address, get a copy-paste DMARC record with the safe rollout explained." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://outboundauth.com/dmarc-generator" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/dmarc-generator" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>DMARC Generator — Build a DMARC Record Free | OutboundAuth</title>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Where does the DMARC record go?", "acceptedAnswer": {"@type": "Answer", "text": "As a TXT record with host _dmarc in your DNS settings, so it lives at _dmarc.yourdomain.com."}}, {"@type": "Question", "name": "Which policy should I start with?", "acceptedAnswer": {"@type": "Answer", "text": "p=none with reports to an address you read. After a week or two of clean reports, move to quarantine, then reject."}}, {"@type": "Question", "name": "What do adkim=s and aspf=s mean?", "acceptedAnswer": {"@type": "Answer", "text": "Strict alignment: the DKIM signing domain and SPF domain must match your From domain exactly, not just share the parent domain. It is the tighter, safer setting for most senders."}}, {"@type": "Question", "name": "How do I verify DMARC after publishing?", "acceptedAnswer": {"@type": "Answer", "text": "Wait a few minutes for DNS, then run the DMARC checker. It reads the live record and shows your policy and report address."}}]}
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span>OutboundAuth</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#toolkit">← All tools</a>
+      <article class="article">
+        <div class="kicker">Free tool</div>
+        <h1>DMARC generator: start protecting your domain</h1>
+        <p class="lede">Choose a policy, add where reports should go, and copy the record into DNS. Start at monitor-only — we explain why.</p>
+        
+        <form id="gen-form">
+          <div class="field">
+            <label for="policy">Policy</label>
+            <select id="policy">
+              <option value="none" selected>p=none — monitor only (start here, collect reports)</option>
+              <option value="quarantine">p=quarantine — failing mail goes to spam</option>
+              <option value="reject">p=reject — failing mail is blocked (full protection)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="rua">Send aggregate reports to <span class="hint">(an email address you control)</span></label>
+            <input id="rua" type="email" placeholder="dmarc@yourdomain.com" autocomplete="off" spellcheck="false" />
+          </div>
+          <div class="field">
+            <label for="pct">Apply policy to what percentage of failing mail?</label>
+            <select id="pct">
+              <option value="100" selected>100% (normal)</option>
+              <option value="50">50% (cautious rollout)</option>
+              <option value="25">25% (very cautious rollout)</option>
+            </select>
+          </div>
+        </form>
+        <div id="result" class="result visible" aria-live="polite"></div>
+        <h2>How to publish your DMARC record</h2>
+        <p>Add the generated value as a TXT record with host <code>_dmarc</code> in your DNS settings. Start at <code>p=none</code> with reports coming to you, read them for a week or two, fix every legitimate sender that fails, then step up to quarantine and reject. Our <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a> gives the safe order, and <a href="/guides/how-to-read-dmarc-reports">how to read DMARC reports</a> explains the data. Verify the live record any time with the <a href="/dmarc-checker">DMARC checker</a>.</p>
+        <h2>Do not skip the reports</h2>
+        <p>The most common DMARC mistake is publishing <code>p=reject</code> on day one and blocking your own invoicing tool or CRM. The reports exist to prevent exactly that. If reports only go to a vendor and you never see them, you are flying blind — send them to an address you read, or drop the files into our <a href="/dmarc-report-analyzer">DMARC report analyzer</a>.</p>
+
+        <h2>Common questions</h2>
+        <h3>Where does the DMARC record go?</h3><p>As a TXT record with host _dmarc in your DNS settings, so it lives at _dmarc.yourdomain.com.</p><h3>Which policy should I start with?</h3><p>p=none with reports to an address you read. After a week or two of clean reports, move to quarantine, then reject.</p><h3>What do adkim=s and aspf=s mean?</h3><p>Strict alignment: the DKIM signing domain and SPF domain must match your From domain exactly, not just share the parent domain. It is the tighter, safer setting for most senders.</p><h3>How do I verify DMARC after publishing?</h3><p>Wait a few minutes for DNS, then run the DMARC checker. It reads the live record and shows your policy and report address.</p>
+      </article>
+    </div>
+
+  <footer class="footer">
+    <div><strong>OutboundAuth</strong><br /><span>Email authentication, explained in plain words.</span></div>
+    <nav aria-label="Footer">
+      <a href="/spf-checker">SPF checker</a>
+      <a href="/dkim-checker">DKIM checker</a>
+      <a href="/dmarc-checker">DMARC checker</a>
+      <a href="/mx-lookup">MX lookup</a>
+      <a href="/blacklist-checker">Blacklist checker</a>
+      <a href="/email-header-analyzer">Header analyzer</a>
+      <a href="/spf-generator">SPF generator</a>
+      <a href="/dmarc-generator">DMARC generator</a>
+      <a href="/guides">All guides</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/about">About</a>
+    </nav>
+  </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+
+<script>
+(function () {
+  var result = document.getElementById('result');
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function render() {
+    var policy = document.getElementById('policy').value;
+    var rua = document.getElementById('rua').value.trim();
+    var pct = document.getElementById('pct').value;
+    var record = 'v=DMARC1; p=' + policy + ';';
+    if (rua) record += ' rua=mailto:' + rua + ';';
+    if (pct !== '100') record += ' pct=' + pct + ';';
+    record += ' adkim=s; aspf=s;';
+    var warn = '';
+    if (!rua) warn = '<p class="hint">Add a report address — without reports you cannot see who sends as your domain, and moving to reject becomes guesswork.</p>';
+    if (policy === 'reject') warn += '<p class="hint">Only publish p=reject after reports at p=none show every legitimate sender passing. Going straight to reject can block your own mail.</p>';
+    result.innerHTML = '<p class="hint">Your DMARC record — publish as a TXT record with host _dmarc:</p>' +
+      '<div class="record-box"><button class="copy-btn" type="button" id="copy">Copy</button><code>' + esc(record) + '</code></div>' + warn +
+      '<div class="service-note"><strong>Want the safe rollout done for you?</strong> Our $149 setup includes DMARC moved to full protection in steps, watching reports so no real mail breaks. <a href="/#services">See pricing</a>.</div>';
+    document.getElementById('copy').addEventListener('click', function () {
+      navigator.clipboard.writeText(record).then(function () {
+        document.getElementById('copy').textContent = 'Copied';
+      });
+    });
+  }
+  ['policy', 'rua', 'pct'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', render);
+    document.getElementById(id).addEventListener('change', render);
+  });
+  render();
+})();
+</script>
+
+</body>
+</html>
