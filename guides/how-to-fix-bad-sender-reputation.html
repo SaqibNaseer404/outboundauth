@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Bad sender reputation sends your mail to spam even with perfect SPF, DKIM and DMARC. How to check it in Google Postmaster Tools and rebuild it without burning a new domain." />
+  <meta property="og:title" content="How to Fix a Bad Sender Reputation (Step by Step) — OutboundAuth" />
+  <meta property="og:description" content="Reputation is behaviour, not settings. The checks, the numbers to watch, and the slow ramp that rebuilds trust with Gmail and Microsoft." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://outboundauth.com/guides/how-to-fix-bad-sender-reputation" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/guides/how-to-fix-bad-sender-reputation" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>How to Fix a Bad Sender Reputation (Step by Step) — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/#toolkit">Contact</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#guides">← All guides</a>
+      <article class="article">
+        <div class="kicker">Guide · Sender reputation</div>
+        <h1>How to fix a bad sender reputation, step by step</h1>
+        <p class="lede">Your SPF, DKIM and DMARC all pass, but your mail still lands in spam. That is sender reputation — the score Gmail, Yahoo and Microsoft keep on your domain based on how recipients react to your mail. The good news: reputation can be rebuilt. The honest news: it is rebuilt with behaviour over weeks, not with a settings change in an afternoon.</p>
+
+        <h2>What is sender reputation, in plain words?</h2>
+        <p>Every mailbox provider keeps a running opinion of your domain. When people open, reply to and rescue your mail from spam, the opinion improves. When people delete it unread, mark it as spam, or when addresses bounce, the opinion drops. Authentication proves you are who you say you are; reputation decides whether anyone sees the mail. Since 2024, Gmail and Yahoo enforce both, and Microsoft now does the same — which is why perfectly authenticated mail can still go to spam.</p>
+
+        <h2>How do I check my sender reputation?</h2>
+        <p>Start with the free sources, in this order:</p>
+        <ul>
+          <li><strong>Google Postmaster Tools</strong> — the only place Gmail shows its own view: domain reputation (High, Medium, Low, Bad), spam complaint rate, and authentication pass rates. If your complaint rate is above 0.1%, you have a problem; Google's hard ceiling is 0.3%.</li>
+          <li><strong>Microsoft SNDS</strong> — the Outlook equivalent for your sending IPs, including complaint data.</li>
+          <li><strong>Blacklist checks</strong> — run your domain through a <a href="/blacklist-checker">blacklist checker</a>. A listing on a major list can explain a sudden drop on its own.</li>
+          <li><strong>Your own numbers</strong> — bounce rate above 2–3%, or replies falling to near zero across every provider at once, are reputation symptoms, not copy problems.</li>
+        </ul>
+
+        <h2>What actually damaged it?</h2>
+        <p>Almost always one of four things. <strong>Spam complaints</strong> from mailing people who never asked to hear from you. <strong>Bounces</strong> from an old or unverified list — dead addresses tell providers you do not maintain your data. <strong>Ignored mail</strong> — large sends with almost no opens or replies teach Gmail that nobody wants this. And <strong>sudden volume</strong> — a new domain or a quiet domain that suddenly sends thousands looks exactly like a spammer, because that is what spammers do.</p>
+
+        <h2>How do I fix it? The order matters</h2>
+        <p><strong>Step 1: stop the bleeding.</strong> Pause bulk sending from the damaged domain. Every additional complaint or bounce digs the hole deeper. Keep normal one-to-one mail flowing if it is genuinely wanted.</p>
+        <p><strong>Step 2: fix the cause.</strong> Verify every address before it is mailed again, remove anyone who complained or bounced hard, and check authentication end to end — <a href="/spf-checker">SPF</a>, DKIM and <a href="/dmarc-checker">DMARC</a> all passing and aligned. Reputation recovery on broken authentication does not work.</p>
+        <p><strong>Step 3: send only to people who engage.</strong> Restart with your most responsive segment — recent repliers, customers, people who opened in the last 30 days. Small volume, real engagement. Providers need to see wanted mail before they trust the rest.</p>
+        <p><strong>Step 4: ramp slowly.</strong> Think in weeks, not days. Start around 5–10 cold emails per inbox per day and grow only while placement stays clean. Our <a href="/guides/email-warmup-what-actually-works">warmup guide</a> covers realistic timelines; the same patience applies to recovery.</p>
+        <p><strong>Step 5: watch the numbers weekly.</strong> Complaint rate under 0.1%, bounces under 2%, and Postmaster reputation climbing from Low to Medium to High. If a number turns, step back a level instead of pushing through.</p>
+
+        <h2>Should I just buy a new domain instead?</h2>
+        <p>Sometimes, but understand the trade. A fresh domain has no bad reputation — and no good reputation either. It starts near zero trust and needs its own warmup, and providers increasingly link new domains to the sender behind them. If the old domain is your real business domain, recovering it is usually worth it. For cold outreach, the standard setup is secondary domains that can be retired if burned, with your main domain never used for cold sends. Either way, the behaviour that burned the first domain will burn the second one faster.</p>
+
+        <h2>How long does recovery take?</h2>
+        <p>For a domain that slipped to Low: typically two to six weeks of clean, engaged sending. For a domain at Bad, or one that was blacklisted: longer, and some damage is permanent enough that retiring the domain for outreach is the honest call. Anyone promising a 48-hour reputation fix is selling you the next problem.</p>
+
+        <div class="cta-box">
+          <h3>Want your reputation checked and rebuilt properly?</h3>
+          <p>I audit authentication, complaint and bounce signals, and blacklist status, then build the recovery ramp — the same checks in this guide, done on your domain.</p>
+          <a class="btn primary" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20read%20your%20sender%20reputation%20guide%20and%20want%20help%20fixing%20my%20deliverability." target="_blank" rel="noopener">WhatsApp Saqib</a>
+          <a class="btn" href="/#services" style="margin-left:8px">See packages</a>
+        </div>
+      </article>
+    </div>
+    <section class="section" style="margin-top:28px"><div class="service-note"><strong>Check your own domain free:</strong> <a href="/blacklist-checker">Blacklist checker</a> · <a href="/dmarc-checker">DMARC checker</a> · <a href="/spf-checker">SPF checker</a> — live DNS, plain-English results, no signup.</div></section>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/zoho-mail-spf-dkim-dmarc-setup">Zoho Mail setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a>
+        <a href="/guides/how-to-fix-bad-sender-reputation">Sender reputation guide</a>
+        <a href="/guides/why-emails-land-in-promotions-tab">Promotions tab guide</a>
+        <a href="/guides/custom-tracking-domain-cold-email">Tracking domain guide</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
