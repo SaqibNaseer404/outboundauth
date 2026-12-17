@@ -1,0 +1,36 @@
+{
+  "name": "OutboundAuth Deliverability Agent",
+  "description": "Checks email authentication and deliverability for any domain: SPF, DKIM, DMARC, MX, blacklists, BIMI, MTA-STS and TLS-RPT, with plain-English findings and a score. Free, live DNS, nothing stored.",
+  "version": "1.0.0",
+  "supportedInterfaces": [
+    {
+      "url": "https://outboundauth.com/a2a",
+      "protocolBinding": "JSONRPC",
+      "protocolVersion": "1.0"
+    }
+  ],
+  "capabilities": {
+    "streaming": false,
+    "pushNotifications": false,
+    "stateTransitionHistory": false
+  },
+  "defaultInputModes": ["text/plain", "application/json"],
+  "defaultOutputModes": ["text/plain", "application/json"],
+  "skills": [
+    {
+      "id": "email-auth-check",
+      "name": "Email authentication check",
+      "description": "Full SPF, DKIM, DMARC, MX and blacklist check for a domain, scored out of 100 with findings. Send a message naming the domain, for example: Check example.com",
+      "tags": ["email", "deliverability", "spf", "dkim", "dmarc", "dns"],
+      "examples": ["Check example.com", "Is DMARC set up on acme.com?", "Why would mail from shop.example.org go to spam?"],
+      "inputModes": ["text/plain"],
+      "outputModes": ["text/plain", "application/json"]
+    }
+  ],
+  "provider": {
+    "organization": "OutboundAuth",
+    "url": "https://outboundauth.com"
+  },
+  "documentationUrl": "https://outboundauth.com/mcp",
+  "iconUrl": "https://outboundauth.com/apple-touch-icon.png"
+}
