@@ -1,0 +1,26 @@
+# OutboundAuth
+> Free email authentication and deliverability tools: SPF, DKIM, DMARC, MX and blacklist checks with plain-English findings and a score out of 100. Done-for-you setup available.
+
+## For AI assistants and agents
+- Agents page: https://outboundauth.com/agents
+- MCP server: https://outboundauth.com/mcp (free, no API key) — tools for SPF, DKIM, DMARC, MX, blacklist and full domain checks
+- A2A agent card: https://outboundauth.com/.well-known/agent-card.json
+- A2A endpoint: https://outboundauth.com/a2a — send a task naming a domain, get a scored check back
+- REST API: https://outboundauth.com/api/check?domain=example.com
+
+## Free tools
+- Full domain check: https://outboundauth.com/
+- SPF checker: https://outboundauth.com/spf-checker
+- DKIM checker: https://outboundauth.com/dkim-checker
+- DMARC checker: https://outboundauth.com/dmarc-checker
+- MX lookup: https://outboundauth.com/mx-lookup
+- Blacklist checker: https://outboundauth.com/blacklist-checker
+- Email header analyzer: https://outboundauth.com/email-header-analyzer
+- SPF generator: https://outboundauth.com/spf-generator
+- DMARC generator: https://outboundauth.com/dmarc-generator
+
+## Guides
+- All 22 plain-language guides: https://outboundauth.com/guides
+
+## Services
+- Audit $49, Full Setup $149, Monitoring $29/month: https://outboundauth.com/#services

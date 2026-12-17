@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="OutboundAuth for AI agents: free MCP server, A2A agent and REST API for live SPF, DKIM, DMARC, MX and blacklist checks. No API key." />
+  <meta property="og:title" content="OutboundAuth for AI Agents — MCP Server, A2A Agent & API" />
+  <meta property="og:description" content="OutboundAuth for AI agents: free MCP server, A2A agent and REST API for live SPF, DKIM, DMARC, MX and blacklist checks. No API key." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://outboundauth.com/agents" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/agents" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>OutboundAuth for AI Agents — MCP Server, A2A Agent & API</title>
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+<script type="application/ld+json">
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is a good SPF record?", "acceptedAnswer": {"@type": "Answer", "text": "One record, starting v=spf1, naming only the services that really send for you, using fewer than 10 DNS lookups, and ending in -all once you are sure every sender is listed."}}, {"@type": "Question", "name": "What does ~all mean in SPF?", "acceptedAnswer": {"@type": "Answer", "text": "~all is softfail: receivers are told the sender is probably not authorised, but the mail is usually still accepted. It is a testing setting. -all is hardfail and gives real protection."}}, {"@type": "Question", "name": "How many SPF records can a domain have?", "acceptedAnswer": {"@type": "Answer", "text": "Exactly one. Two SPF records is a permanent error and receivers may ignore both. Merge them into a single record."}}, {"@type": "Question", "name": "Why does SPF fail after adding a new tool?", "acceptedAnswer": {"@type": "Answer", "text": "The new tool's sending servers are not in your record yet, or the extra include pushed you over the 10-lookup limit. Add the tool's include and recount."}}]}
+</script>
+</head>
+<body>
+<header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/#toolkit">Contact</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+<main class="article-wrap">
+  <article class="article">
+      <p class="kicker">For AI assistants and agents</p>
+      <h1>OutboundAuth for AI agents</h1>
+      <p class="lede">One live check engine, three ways for software to call it. Free, no API key, nothing stored. Every check reads real DNS and returns a score out of 100 with plain-English findings.</p>
+    
+      <h2>MCP server — for AI assistants</h2>
+      <p>Claude, ChatGPT, Cursor and any MCP client can connect to <code>https://outboundauth.com/mcp</code> and call tools for SPF, DKIM, DMARC, MX, blacklist and full domain checks. Setup steps and the full tool list are on the <a href="/mcp">MCP page</a>.</p>
+      <h2>A2A agent — for other AI agents</h2>
+      <p>Agents that speak A2A (Agent-to-Agent) can discover us through our agent card at <a href="/.well-known/agent-card.json">outboundauth.com/.well-known/agent-card.json</a> and send tasks to <code>https://outboundauth.com/a2a</code>. Send a task like "Check example.com" and the agent returns a completed task with the score, plain-English findings and structured data.</p>
+      <h2>REST API — for any software</h2>
+      <p>Plain JSON over HTTPS: <code>GET https://outboundauth.com/api/check?domain=example.com</code> returns the full report. Add <code>&amp;part=spf</code>, <code>dkim</code>, <code>dmarc</code>, <code>mx</code>, <code>blacklists</code> or <code>extras</code> (BIMI, MTA-STS, TLS-RPT) for a single section.</p>
+      <h2>llms.txt — the map for AI crawlers</h2>
+      <p>A short machine-readable map of the MCP server, A2A agent, API, free tools and guides lives at <a href="/llms.txt">outboundauth.com/llms.txt</a>.</p>
+      <h2>What the checks cover</h2>
+      <p>SPF record and lookup count, DKIM selectors, DMARC policy and reporting, MX hosts, blacklist listings, plus BIMI, MTA-STS and TLS-RPT. The same engine powers the <a href="/">free checker</a>, the <a href="/spf-checker">tool pages</a> and the <a href="/guides">22 plain-language guides</a>.</p>
+      <p>Building something that sends email? If your own domain scores low, the <a href="/#services">done-for-you setup</a> fixes it properly.</p>
+    </article>
+</main>
+<footer class="footer">
+    <div><strong>OutboundAuth</strong><br /><span>Email authentication, explained in plain words.</span></div>
+    <nav aria-label="Footer">
+      <a href="/spf-checker">SPF checker</a>
+      <a href="/dkim-checker">DKIM checker</a>
+      <a href="/dmarc-checker">DMARC checker</a>
+      <a href="/mx-lookup">MX lookup</a>
+      <a href="/blacklist-checker">Blacklist checker</a>
+      <a href="/email-header-analyzer">Header analyzer</a>
+      <a href="/spf-generator">SPF generator</a>
+      <a href="/dmarc-generator">DMARC generator</a>
+      <a href="/guides">All guides</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a href="/about">About</a>
+    </nav>
+  </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+
+<script>
+(function () {
+  var form = document.getElementById('tool-form');
+  var input = document.getElementById('domain');
+  var result = document.getElementById('result');
+  var PART = 'spf';
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function mark(level) { return level === 'ok' ? '✓' : level === 'bad' ? '✗' : '!'; }
+  function render(data) {
+    var sec = data[PART] || {};
+    var score = sec.score;
+    var cls = score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'bad';
+    var h = '<div class="scoreline"><div class="score ' + cls + '">' + esc(score) + '</div>' +
+      '<div class="score-copy"><h3>' + esc(data.domain) + ' — ' + esc(sec.verdict || '') + '</h3>' +
+      '<p>Live DNS check, just now. Full report with every record: <a href="/?domain=' + encodeURIComponent(data.domain) + '">run the complete check</a>.</p></div></div>';
+    if (sec.record) h += '<div class="record-box"><code>' + esc(sec.record) + '</code></div>';
+    if (sec.hosts && sec.hosts.length) {
+      h += '<div class="record-box"><code>' + sec.hosts.map(function (x) { return esc(x.priority) + '  ' + esc(x.host); }).join('<br />') + '</code></div>';
+    }
+    if (sec.found && sec.found.length) {
+      sec.found.forEach(function (fnd) {
+        h += '<div class="record-box"><code>' + esc(fnd.host) + '<br />' + esc(fnd.record) + '</code></div>';
+      });
+    }
+    if (sec.ips_checked && sec.ips_checked.length) {
+      h += '<p class="hint">IPs checked: ' + sec.ips_checked.map(esc).join(', ') + '</p>';
+    }
+    h += '<ul class="findings">' + (sec.findings || []).map(function (f) {
+      return '<li class="finding ' + esc(f.level) + '"><span class="mark">' + mark(f.level) + '</span><div><strong>' + esc(f.title) + '</strong><span>' + esc(f.detail) + '</span></div></li>';
+    }).join('') + '</ul>';
+    h += '<div class="service-note"><strong>Want this fixed for you?</strong> Full SPF, DKIM and DMARC setup is $149 one time, done in the safe order so no real mail breaks. <a href="/#services">See pricing</a> or <a href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20please%20fix%20my%20email%20setup." target="_blank" rel="noopener">WhatsApp me</a>.</div>';
+    result.innerHTML = h;
+    result.classList.add('visible');
+  }
+  function run(domain) {
+    result.innerHTML = '<p class="hint">Checking live DNS for ' + esc(domain) + '…</p>';
+    result.classList.add('visible');
+    fetch('/api/check?domain=' + encodeURIComponent(domain) + '&part=' + PART)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (data.error) { result.innerHTML = '<p>' + esc(data.error) + '</p>'; return; }
+        render(data);
+      })
+      .catch(function () { result.innerHTML = '<p>Lookup failed — try again in a moment.</p>'; });
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var d = input.value.trim();
+    if (d) run(d);
+  });
+  var q = new URLSearchParams(location.search).get('domain');
+  if (q) { input.value = q; run(q); }
+})();
+</script>
+
+</body>
+</html>
