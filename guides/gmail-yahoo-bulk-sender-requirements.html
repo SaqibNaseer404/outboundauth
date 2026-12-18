@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Shared tracking domains can drag your cold email into spam. What a custom tracking domain is, the CNAME setup, and when turning tracking off beats both." />
+  <meta property="og:title" content="Gmail and Yahoo Bulk Sender Requirements: The Plain Checklist — OutboundAuth" />
+  <meta property="og:description" content="Gmail and Yahoo bulk sender rules explained simply: SPF, DKIM, DMARC, one-click unsubscribe and the 0.3% spam complaint ceiling. A plain checklist to pass." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://outboundauth.com/guides/gmail-yahoo-bulk-sender-requirements" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/guides/gmail-yahoo-bulk-sender-requirements" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Gmail and Yahoo Bulk Sender Requirements: The Plain Checklist — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/#toolkit">Contact</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#guides">← All guides</a>
+      <article class="article">
+        <div class="kicker">Guide · Bulk sender rules</div>
+        <h1>Gmail and Yahoo bulk sender requirements: the plain checklist</h1>
+        <p class="lede">Since February 2024, Gmail and Yahoo enforce real rules on anyone sending bulk email. Break them and your mail is rejected or filed as spam, no warning first. The rules are not hard, but every one of them must pass. Here is the full checklist in plain words.</p>
+
+        <h2>Who counts as a bulk sender?</h2>
+        <p>Gmail defines a bulk sender as anyone sending about 5,000 or more messages a day to Gmail addresses. Yahoo uses a similar line. But do not relax if you send less: the authentication rules below are checked on smaller senders too, and Microsoft has added its own version. Treat the checklist as the price of reaching the inbox at any volume.</p>
+
+        <h2>What authentication do Gmail and Yahoo require?</h2>
+        <p>Three records, all passing, all aligned with your sending domain. SPF lists the servers allowed to send for you. DKIM signs every message so receivers can prove it was not altered. DMARC tells receivers what to do when the first two fail, and where to send reports.</p>
+        <p>Bulk senders need DMARC at minimum <code>p=none</code>, but that is the floor, not the goal. Move to <code>p=quarantine</code> and then <code>p=reject</code> once your reports are clean. Alignment matters: the domain in your From address must match the domain SPF and DKIM pass for. Our free <a href="/spf-checker">SPF checker</a>, <a href="/dkim-checker">DKIM checker</a> and <a href="/dmarc-checker">DMARC checker</a> show each one live.</p>
+
+        <h2>What is the spam complaint ceiling?</h2>
+        <p>Keep your spam complaint rate below 0.3 percent in Gmail Postmaster Tools, and aim for under 0.1 percent. Cross 0.3 and Gmail starts filtering your mail hard, and getting back takes weeks of clean sending. Complaints come from people who did not ask for your email, forgot they did, or cannot find the unsubscribe link. A clean, permission-based list is the only real fix.</p>
+
+        <h2>What unsubscribe rules must bulk senders follow?</h2>
+        <p>Two things. A visible unsubscribe link in the body of every marketing email. And one-click unsubscribe in the headers: the List-Unsubscribe header with List-Unsubscribe-Post, so Gmail and Yahoo can show their own unsubscribe button and process it without a landing page or login. Honour every unsubscribe within two days. Making people log in or reply to opt out is a direct route to complaints.</p>
+
+        <h2>What else is on the checklist?</h2>
+        <p>Send from a domain you own, not a free Gmail or Yahoo address, for bulk mail. Keep valid forward and reverse DNS on your sending servers. Use TLS encryption when sending. Format messages to standard, no deceptive subject lines, no hiding who the mail is from. And only send to people who agreed to hear from you; buying lists breaks the complaint ceiling faster than anything else.</p>
+
+        <h2>How do I check if I pass?</h2>
+        <p>Run your sending domain through the free checker on our homepage. It reads SPF, DKIM, DMARC, MX and blacklists live and scores the setup out of 100 in plain words. Then watch Gmail Postmaster Tools for your complaint rate and domain reputation. Passing once is not enough; records break when tools change, so re-check after every platform move.</p>
+        <p>If your mail already lands in spam, start with our guide on <a href="/guides/how-to-fix-bad-sender-reputation">fixing bad sender reputation</a>. If you send through GoHighLevel, the <a href="/guides/gohighlevel-email-authentication">GoHighLevel setup guide</a> covers that platform step by step.</p>
+
+        <div class="service-note" style="margin-top:28px">
+          <strong>Want it done for you?</strong> I set up SPF, DKIM and DMARC properly for agencies and cold emailers, so bulk mail passes Gmail and Yahoo checks. Full setup is $149, with a 7-day guarantee.
+          <div style="margin-top:14px"><a class="btn primary" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20read%20your%20bulk%20sender%20guide%20and%20want%20my%20setup%20checked." target="_blank" rel="noopener">WhatsApp Saqib</a></div>
+        </div>
+      </article>
+    </div>
+    <section class="section" style="margin-top:28px"><div class="service-note"><strong>Check your own domain free:</strong> <a href="/spf-checker">SPF checker</a> · <a href="/dmarc-checker">DMARC checker</a> · <a href="/blacklist-checker">Blacklist checker</a> — live DNS, plain-English results, no signup.</div></section>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/zoho-mail-spf-dkim-dmarc-setup">Zoho Mail setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a>
+        <a href="/guides/how-to-fix-bad-sender-reputation">Sender reputation guide</a>
+        <a href="/guides/why-emails-land-in-promotions-tab">Promotions tab guide</a>
+        <a href="/guides/custom-tracking-domain-cold-email">Tracking domain guide</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+</body>
+</html>
