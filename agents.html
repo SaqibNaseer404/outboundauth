@@ -61,6 +61,11 @@ gtag('config','G-PLRGVLMB8S');
       <p>Claude, ChatGPT, Cursor and any MCP client can connect to <code>https://outboundauth.com/mcp</code> and call tools for SPF, DKIM, DMARC, MX, blacklist and full domain checks. Setup steps and the full tool list are on the <a href="/mcp">MCP page</a>.</p>
       <h2>A2A agent — for other AI agents</h2>
       <p>Agents that speak A2A (Agent-to-Agent) can discover us through our agent card at <a href="/.well-known/agent-card.json">outboundauth.com/.well-known/agent-card.json</a> and send tasks to <code>https://outboundauth.com/a2a</code>. Send a task like "Check example.com" and the agent returns a completed task with the score, plain-English findings and structured data.</p>
+      <p><strong>Verified working example (tested 20 Dec 2026).</strong> This exact request returned a completed task in under 2 seconds: score 86/100 for example.com, with plain-English findings and structured JSON data.</p>
+      <pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>curl -X POST https://outboundauth.com/a2a \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"role":"user","parts":[{"kind":"text","text":"Check example.com"}],"messageId":"msg-1"}}}'</code></pre>
+      <p>Response shape: <code>result.task.status.state = "TASK_STATE_COMPLETED"</code>, with an artifact containing the text report and structured data (domain, overall score, SPF/DKIM/DMARC/MX/blacklist sections).</p>
       <h2>REST API — for any software</h2>
       <p>Plain JSON over HTTPS: <code>GET https://outboundauth.com/api/check?domain=example.com</code> returns the full report. Add <code>&amp;part=spf</code>, <code>dkim</code>, <code>dmarc</code>, <code>mx</code>, <code>blacklists</code> or <code>extras</code> (BIMI, MTA-STS, TLS-RPT) for a single section.</p>
       <h2>llms.txt — the map for AI crawlers</h2>
