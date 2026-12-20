@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="Free cold email infrastructure calculator: enter a daily sending target — 100 or 500,000 — and see the inboxes, domains and dedicated IPs it needs, what hosted inboxes vs a private server cost, and how long warmup takes." />
+  <meta property="og:title" content="Cold Email Infrastructure Calculator — OutboundAuth" />
+  <meta property="og:description" content="How many inboxes, domains and IPs does your daily cold email target really need? Compare hosted inboxes against a private server with dedicated IPs, live as you type." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://outboundauth.com/cold-email-calculator" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/cold-email-calculator" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Cold Email Infrastructure Calculator: Inboxes, Domains &amp; IPs — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+  <style>
+    .calc-presets{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+    .calc-presets button{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:99px;padding:8px 16px;font-weight:700;font-size:14px;cursor:pointer;transition:all .18s ease}
+    .calc-presets button:hover{border-color:var(--accent);transform:translateY(-1px)}
+    .calc-presets button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+    @media (prefers-color-scheme:dark){.calc-presets button.on{color:#062017}}
+    .calc-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:18px;margin:20px 0}
+    @media (max-width:900px){.calc-grid{grid-template-columns:1fr}}
+    .calc-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+    .calc-card h3.t{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 14px}
+    .calc-card label{display:block;font-size:14px;font-weight:700;margin:0 0 4px}
+    .calc-card .hint{font-weight:400;color:var(--muted);font-size:12.5px}
+    .calc-field{margin-bottom:14px}
+    .calc-field input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+    .calc-field input:focus{outline:2px solid var(--accent);outline-offset:1px}
+    .calc-daily input{font-size:26px;font-weight:800;padding:12px 14px;letter-spacing:-.01em}
+    .calc-row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .calc-card details summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--accent);padding:6px 0}
+    .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
+    @media (max-width:540px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    .kpi{background:var(--surface-2);border-radius:12px;padding:12px;overflow:hidden}
+    .kpi .n{font-size:clamp(19px,3.4vw,27px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+    .kpi .l{font-size:12.5px;color:var(--muted)}
+    .scale{display:grid;gap:10px;margin:4px 0 18px}
+    .scale-row{display:grid;grid-template-columns:118px 1fr 92px;align-items:center;gap:10px;font-size:13px}
+    .scale-row .lab{font-weight:700;color:var(--muted)}
+    .scale-row .val{text-align:right;font-weight:800;font-variant-numeric:tabular-nums}
+    .scale-track{height:16px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+    .scale-fill{height:100%;width:0;border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1)}
+    .fill-inbox{background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+    .fill-domain{background:linear-gradient(90deg,#2b8a6e,#57c79b)}
+    .fill-ip{background:linear-gradient(90deg,#b7791f,#e8b34b)}
+    .vs{display:grid;gap:14px;margin:6px 0 6px}
+    .vs-card{border:1px solid var(--line);border-radius:14px;padding:16px;position:relative;transition:border-color .25s ease,box-shadow .25s ease}
+    .vs-card.win{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+    .vs-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+    .vs-head .name{font-weight:800}
+    .vs-head .price{font-size:clamp(22px,4vw,30px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+    .vs-head .per{color:var(--muted);font-size:13px;font-weight:600}
+    .vs-bar-track{height:20px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin:10px 0 8px}
+    .vs-bar{height:100%;width:0;border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1)}
+    .bar-hosted{background:linear-gradient(90deg,#8a5a2b,#d99a4e)}
+    .bar-private{background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+    .vs-meta{font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .tag{display:inline-block;font-size:11.5px;font-weight:800;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-2);vertical-align:2px;margin-left:6px}
+    @media (prefers-color-scheme:dark){.tag{color:var(--accent)}}
+    .flags{display:grid;gap:8px;margin:0 0 16px}
+    .flag{border-radius:10px;padding:10px 12px;font-size:14px}
+    .flag.warn{background:rgba(216,164,65,.14);color:var(--warn)}
+    .flag.bad{background:rgba(220,80,80,.12);color:var(--bad)}
+    .flag.ok{background:var(--accent-soft);color:var(--accent-2)}
+    @media (prefers-color-scheme:dark){.flag.ok{color:var(--accent)}}
+    table.calc-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+    .calc-table th,.calc-table td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+    .calc-table th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+    .calc-table td.r,.calc-table th.r{text-align:right}
+    .ramp-bars{display:grid;gap:8px;margin-top:6px}
+    .ramp-row{display:grid;grid-template-columns:64px 1fr 110px;gap:10px;align-items:center;font-size:13px}
+    .ramp-track{height:14px;background:var(--surface-2);border-radius:99px;overflow:hidden}
+    .ramp-fill{height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1)}
+    .ramp-row .val{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+    .guide-cards{display:grid;gap:14px;margin:16px 0}
+    .guide-cards .calc-card{box-shadow:none}
+    .guide-cards p:last-child{margin-bottom:0}
+    .calc-cta{display:grid;gap:10px;margin:22px 0}
+    .calc-cta .row{display:flex;gap:10px;flex-wrap:wrap}
+    .btn{display:inline-block;background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:10px;padding:12px 18px;font-weight:800;text-decoration:none;transition:transform .15s ease}
+    .btn:hover{transform:translateY(-1px)}
+    @media (prefers-color-scheme:dark){.btn{color:#062017}}
+    .btn.ghost{background:transparent;color:var(--accent)}
+    @media (prefers-color-scheme:dark){.btn.ghost{color:var(--accent)}}
+    .note{font-size:13px;color:var(--muted)}
+    @media (prefers-reduced-motion:reduce){.scale-fill,.vs-bar,.ramp-fill{transition:none}}
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/#toolkit">Contact</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#toolkit">← All tools</a>
+      <article class="article">
+        <div class="kicker">Free tool · Cold email infrastructure</div>
+        <h1>Cold email infrastructure calculator</h1>
+        <p class="lede">How many inboxes, domains and dedicated IPs does your daily sending target really need — and what does it cost? Type a number, from 100 a day to 500,000, and watch both routes price themselves live: hosted Google/Microsoft inboxes against a private server with dedicated IPs.</p>
+
+        <div class="service-note"><strong>Honest numbers, no promises.</strong> These are planning estimates from the assumptions below — edit them to match your quotes. Cost is not inbox placement: inboxes on your own server are not Gmail or Outlook accounts, and private-server sending is generally weaker at Google and stronger at Microsoft. Everything runs in your browser; nothing you type is uploaded.</div>
+
+        <div class="calc-presets" id="presets" aria-label="Daily volume presets">
+          <button type="button" data-daily="100">100 / day</button>
+          <button type="button" data-daily="1000">1,000 / day</button>
+          <button type="button" data-daily="5000">5,000 / day</button>
+          <button type="button" data-daily="10000" class="on">10,000 / day</button>
+          <button type="button" data-daily="100000">100,000 / day</button>
+          <button type="button" data-daily="500000">500,000 / day</button>
+        </div>
+
+        <div class="calc-grid">
+          <div class="calc-card">
+            <h3 class="t">Your numbers</h3>
+            <div class="calc-field calc-daily">
+              <label for="daily">Cold emails per day <span class="hint">(new leads + follow-ups)</span></label>
+              <input id="daily" type="number" min="1" max="10000000" step="50" value="10000" inputmode="numeric" />
+            </div>
+            <div class="calc-row2">
+              <div class="calc-field"><label for="perInbox">Sends per inbox / day</label><input id="perInbox" type="number" min="1" max="200" step="1" value="12" /></div>
+              <div class="calc-field"><label for="perDomain">Inboxes per domain</label><input id="perDomain" type="number" min="1" max="100" step="1" value="3" /></div>
+            </div>
+            <div class="calc-row2">
+              <div class="calc-field"><label for="reply">Reply rate (%)</label><input id="reply" type="number" min="0" max="100" step="0.1" value="2" /></div>
+              <div class="calc-field"><label for="pos">Positive share (%)</label><input id="pos" type="number" min="0" max="100" step="1" value="15" /></div>
+            </div>
+            <div class="calc-row2">
+              <div class="calc-field"><label for="days">Sending days / month</label><input id="days" type="number" min="1" max="31" step="1" value="22" /></div>
+              <div class="calc-field"><label for="spare">Spare capacity (%) <span class="hint">for retired domains</span></label><input id="spare" type="number" min="0" max="500" step="5" value="10" /></div>
+            </div>
+            <details>
+              <summary>Cost assumptions (edit to match your quotes)</summary>
+              <div class="calc-row2" style="margin-top:10px">
+                <div class="calc-field"><label for="inboxCost">Hosted inbox / month ($)</label><input id="inboxCost" type="number" min="0" step="0.5" value="3.5" /></div>
+                <div class="calc-field"><label for="domainCost">Domain / year ($)</label><input id="domainCost" type="number" min="0" step="0.5" value="10" /></div>
+                <div class="calc-field"><label for="serverCost">Dedicated server / month ($)</label><input id="serverCost" type="number" min="0" step="1" value="147" /></div>
+                <div class="calc-field"><label for="ipCost">Extra IP / month ($)</label><input id="ipCost" type="number" min="0" step="0.5" value="2" /></div>
+                <div class="calc-field"><label for="sendsPerIp">Daily sends per IP</label><input id="sendsPerIp" type="number" min="1" step="10" value="140" /></div>
+                <div class="calc-field"><label for="toolCost">Sending tool / month ($)</label><input id="toolCost" type="number" min="0" step="1" value="97" /></div>
+                <div class="calc-field"><label for="ipsPerSubnet">IPs per subnet (/24)</label><input id="ipsPerSubnet" type="number" min="1" step="1" value="6" /></div>
+                <div class="calc-field"><label for="buildFee">One-time build fee ($)</label><input id="buildFee" type="number" min="0" step="50" value="0" /></div>
+              </div>
+            </details>
+          </div>
+
+          <div class="calc-card" aria-live="polite">
+            <h3 class="t">What you need</h3>
+            <div class="kpis">
+              <div class="kpi"><div class="n" id="oInboxes">–</div><div class="l">inboxes</div></div>
+              <div class="kpi"><div class="n" id="oDomains">–</div><div class="l">sending domains</div></div>
+              <div class="kpi"><div class="n" id="oIps">–</div><div class="l">dedicated IPs (private)</div></div>
+              <div class="kpi"><div class="n" id="oReplies">–</div><div class="l">replies / day</div></div>
+              <div class="kpi"><div class="n" id="oPos">–</div><div class="l">positive replies / day</div></div>
+              <div class="kpi"><div class="n" id="oMonthly">–</div><div class="l">emails / month</div></div>
+            </div>
+
+            <div class="scale" aria-hidden="true">
+              <div class="scale-row"><span class="lab">✉ Inboxes</span><div class="scale-track"><div class="scale-fill fill-inbox" id="sInboxes"></div></div><span class="val" id="svInboxes">–</span></div>
+              <div class="scale-row"><span class="lab">🌐 Domains</span><div class="scale-track"><div class="scale-fill fill-domain" id="sDomains"></div></div><span class="val" id="svDomains">–</span></div>
+              <div class="scale-row"><span class="lab">🖥 Dedicated IPs</span><div class="scale-track"><div class="scale-fill fill-ip" id="sIps"></div></div><span class="val" id="svIps">–</span></div>
+            </div>
+
+            <div class="flags" id="flags"></div>
+
+            <div class="vs">
+              <div class="vs-card" id="cardHosted">
+                <div class="vs-head"><span class="name">Hosted inboxes <span class="hint" style="font-weight:600;color:var(--muted)">Google / Microsoft resellers</span><span class="tag" id="tagHosted" hidden>cheaper</span></span><span><span class="price" id="aCost">–</span> <span class="per">/ month</span></span></div>
+                <div class="vs-bar-track"><div class="vs-bar bar-hosted" id="barHosted"></div></div>
+                <div class="vs-meta" id="aMeta">–</div>
+              </div>
+              <div class="vs-card" id="cardPrivate">
+                <div class="vs-head"><span class="name">Private server + dedicated IPs<span class="tag" id="tagPrivate" hidden>cheaper</span></span><span><span class="price" id="bCost">–</span> <span class="per">/ month</span></span></div>
+                <div class="vs-bar-track"><div class="vs-bar bar-private" id="barPrivate"></div></div>
+                <div class="vs-meta" id="bMeta">–</div>
+              </div>
+            </div>
+            <p class="note">Both routes include domains and your sending tool, and need the same inboxes and domains. The private route also needs a one-time build — mail server, DNS for every domain, inbox creation. Enter a build fee above to see payback.</p>
+
+            <h3 class="t" style="margin-top:20px">Private server breakdown</h3>
+            <table class="calc-table"><tbody>
+              <tr><td>Dedicated server <span class="hint" style="color:var(--muted)">(includes 1 IP)</span></td><td class="r" id="pbServer">–</td></tr>
+              <tr><td id="pbIpsLabel">Extra IPs</td><td class="r" id="pbIps">–</td></tr>
+              <tr><td>Domains <span class="hint" style="color:var(--muted)">(yearly cost spread monthly)</span></td><td class="r" id="pbDomains">–</td></tr>
+              <tr><td>Sending tool</td><td class="r" id="pbTool">–</td></tr>
+              <tr><td><strong>Monthly total</strong></td><td class="r"><strong id="pbTotal">–</strong></td></tr>
+              <tr><td>Subnets (/24 blocks) to spread IPs across</td><td class="r" id="pbSubnets">–</td></tr>
+              <tr><td>DNS records to create <span class="hint" style="color:var(--muted)">(~5 per domain + 1 reverse per IP)</span></td><td class="r" id="pbDns">–</td></tr>
+              <tr><td>Cash needed in month one <span class="hint" style="color:var(--muted)">(domains billed yearly + build fee)</span></td><td class="r" id="pbUpfront">–</td></tr>
+              <tr><td>Build fee pays back vs hosted in</td><td class="r" id="pbBreak">–</td></tr>
+            </tbody></table>
+
+            <h3 class="t" style="margin-top:20px">Ramp to full volume</h3>
+            <div class="ramp-bars" id="ramp"></div>
+            <p class="note" style="margin-top:8px">Weeks 1–2 are warmup only. Raise volume on receiver response, not on the calendar — if bounces or complaints spike, hold or step back.</p>
+          </div>
+        </div>
+
+        <div class="calc-card calc-cta">
+          <h3 style="margin:0">Want the authentication done right first?</h3>
+          <p class="note" style="margin:0">Whichever route you pick, every domain needs SPF, DKIM and DMARC set up correctly or the fleet lands in spam. Start with a free check of your own domain, or get the full setup done for you — Audit $49 (credited toward setup), Full Setup $149 with a 7-day guarantee.</p>
+          <div class="row">
+            <a class="btn" href="/dmarc-checker">Free DMARC check</a>
+            <a class="btn ghost" href="/#services">See Audit $49 / Setup $149</a>
+            <a class="btn ghost" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20used%20the%20cold%20email%20calculator%20and%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener">WhatsApp me</a>
+          </div>
+        </div>
+
+        <h2>The setup guide</h2>
+        <p>The short version of what separates a setup that lands in inboxes from one that gets burned in a month.</p>
+        <div class="guide-cards">
+          <div class="calc-card"><h3>1. Never send cold email from your main domain</h3><p>Buy separate domains for outreach and keep your real domain clean. If a sending domain gets flagged, you retire it and your company mail is untouched. Keep the real domain's website live so prospects who look you up see something respectable.</p></div>
+          <div class="calc-card"><h3>2. Authenticate every domain, completely</h3><p><strong>SPF</strong> lists who may send for the domain, with a hard limit of 10 DNS lookups — at scale, structure it as one shared record domains include rather than pasting many IPs into each (see our <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>). <strong>DKIM</strong> signs each message; use 2048-bit keys. <strong>DMARC</strong> tells receivers what to do on failure and sends you reports; monitor-only is common for outreach domains, enforcement is for your real domain. On your own server, forward and reverse DNS must match the name your server announces — a mismatch gets mail dropped silently.</p></div>
+          <div class="calc-card"><h3>3. Warm the inbox and the IP, separately</h3><p>Inbox warmup tools build the mailbox's history. They do nothing for the IP address mail leaves from, which carries its own reputation. Bring new IPs up in small groups with low daily ceilings and raise limits on receiver response, not a calendar date. Keep warmup running after cold sending starts. More in our <a href="/guides/email-warmup-what-actually-works">email warmup guide</a>.</p></div>
+          <div class="calc-card"><h3>4. Keep each inbox boring</h3><p>Roughly 10–15 cold emails per inbox per day is a conservative ceiling. Count warmup mail separately so you know your real total. Verify every list before sending — bounces damage reputation you paid to build. Plain text usually outperforms heavy HTML for cold outreach.</p></div>
+          <div class="calc-card"><h3>5. Test and report by provider</h3><p>Gmail and Microsoft filter on different signals; you can land in the inbox at one and spam at the other on the same day. This is where the two routes differ most: hosted inboxes borrow Google/Microsoft reputation, while a private server's reputation is entirely yours — typically stronger at Microsoft, weaker at Google. Run placement tests weekly, read results per provider, and pause any domain whose bounce or complaint rate spikes. See <a href="/guides/dedicated-vs-shared-ip-cold-email">dedicated vs shared IP</a> and <a href="/guides/how-to-test-email-deliverability">how to test deliverability</a>.</p></div>
+          <div class="calc-card"><h3>6. Don't make every domain look the same</h3><p>Hundreds of domains sending near-identical copy can be treated as one sender. Vary copy, sending times and domain naming, and mix top-level domains so one bad reputation doesn't sink the fleet. Cheap TLDs cost less but draw more suspicion, especially from Gmail — lean .com if your prospects are mostly on Google Workspace.</p></div>
+          <div class="calc-card"><h3>7. Stay inside the law</h3><p>Use an honest sender identity, a working opt-out, and honour opt-outs fast. In the US that is CAN-SPAM; in the UK and EU, PECR and GDPR add rules on who you may contact and on what basis. Check the requirements for the countries you target before you send.</p></div>
+        </div>
+
+        <p class="note">Figures are planning estimates, not guarantees of inbox placement or results. Reply and positive-reply rates vary widely by offer, list quality and provider. Your time running and monitoring a server, and replacing burned domains, are not priced in.</p>
+      </article>
+    </div>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: <a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a> · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/cold-email-calculator">Cold email calculator</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.5.6.3.1.5.2.7-.2.2-.3.8-1.1 1-1.4.2-.3.4-.2.7-.1.3.1 1.9.9 2.2 1.1.3.2.5.3.6.5 0 .2 0 .8-.2 1.3-.2.6-1.2 1.1-1.6 1.2-.4.1-.8.2-1.5-.1z"/></svg>
+  </a>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var ids=["daily","perInbox","perDomain","reply","pos","days","spare","inboxCost","domainCost","serverCost","ipCost","sendsPerIp","toolCost","buildFee","ipsPerSubnet"];
+  var nf=new Intl.NumberFormat("en-US");
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function clamp(v,lo,hi){return Math.min(hi,Math.max(lo,v));}
+  function read(){
+    var o={};
+    ids.forEach(function(k){var v=parseFloat($(k).value);o[k]=(isFinite(v)&&v>=0)?v:0;});
+    o.daily=clamp(o.daily,1,10000000);
+    o.perInbox=clamp(o.perInbox,1,200);
+    o.perDomain=clamp(o.perDomain,1,100);
+    o.reply=clamp(o.reply,0,100); o.pos=clamp(o.pos,0,100);
+    o.spare=clamp(o.spare,0,500);
+    o.sendsPerIp=Math.max(1,o.sendsPerIp);
+    o.ipsPerSubnet=Math.max(1,o.ipsPerSubnet);
+    o.days=clamp(o.days,1,31);
+    return o;
+  }
+  function compute(i){
+    var inboxes=Math.ceil(Math.ceil(i.daily/i.perInbox)*(1+i.spare/100));
+    var domains=Math.ceil(inboxes/i.perDomain);
+    var ips=Math.max(1,Math.ceil(i.daily/i.sendsPerIp));
+    var domainMonthly=domains*i.domainCost/12;
+    var monthlySends=i.daily*i.days;
+    var repliesDay=i.daily*i.reply/100;
+    var posDay=repliesDay*i.pos/100;
+    var posMonth=posDay*i.days;
+    var costA=inboxes*i.inboxCost+domainMonthly+i.toolCost;
+    var ipExtra=Math.max(0,ips-1), ipMonthly=ipExtra*i.ipCost;
+    var costB=i.serverCost+ipMonthly+domainMonthly+i.toolCost;
+    var saving=costA-costB;
+    return {inboxes:inboxes,domains:domains,ips:ips,repliesDay:repliesDay,posDay:posDay,
+      monthlySends:monthlySends,costA:costA,costB:costB,
+      kA:monthlySends?costA/(monthlySends/1000):0,kB:monthlySends?costB/(monthlySends/1000):0,
+      pA:posMonth?costA/posMonth:0,pB:posMonth?costB/posMonth:0,
+      ipExtra:ipExtra,ipMonthly:ipMonthly,domainMonthly:domainMonthly,
+      subnets:Math.ceil(ips/i.ipsPerSubnet),dnsRecords:domains*5+ips,
+      upfront:i.serverCost+ipMonthly+domains*i.domainCost+i.toolCost+i.buildFee,
+      saving:saving,breakEven:(i.buildFee>0&&saving>0)?i.buildFee/saving:0};
+  }
+  function flagsFor(i,r){
+    var f=[];
+    if(i.perInbox>15)f.push(["bad","Above 15 cold sends per inbox per day, burn rate rises sharply. Add inboxes instead."]);
+    else if(i.perInbox<5)f.push(["warn","Under 5 sends per inbox is very conservative — you may be paying for more inboxes than you need."]);
+    if(i.perDomain>3)f.push(["warn","More than 3 inboxes per domain concentrates risk: one flagged domain takes all of them down."]);
+    if(i.reply>5)f.push(["warn","A reply rate above 5% is optimistic for cold outreach. Plan around your worst week, not your best."]);
+    if(i.daily>=2000&&r.domains<30)f.push(["warn","At this volume, fewer than 30 domains makes each one a single point of failure."]);
+    if(i.spare<10)f.push(["warn","Plan some spare capacity — cold email domains get retired regularly."]);
+    if(i.daily>=100000)f.push(["warn","At 100,000+ a day you are running a fleet, not a campaign: expect dedicated staff for monitoring, list verification at scale, and provider relations. The maths still holds; the operations are the hard part."]);
+    if(!f.length)f.push(["ok","No red flags in these settings. Warm up gradually and test placement per provider."]);
+    return f;
+  }
+  var anims={};
+  function animateNum(el,to,fmt){
+    if(reduce){el.textContent=fmt(to);return;}
+    var from=el._v||0; el._v=to;
+    if(anims[el.id])cancelAnimationFrame(anims[el.id]);
+    var start=null,dur=550;
+    function step(ts){
+      if(!start)start=ts;
+      var p=Math.min(1,(ts-start)/dur), e=1-Math.pow(1-p,3);
+      el.textContent=fmt(from+(to-from)*e);
+      if(p<1)anims[el.id]=requestAnimationFrame(step);
+    }
+    anims[el.id]=requestAnimationFrame(step);
+  }
+  var fmtInt=function(n){return nf.format(Math.round(n));};
+  var fmtMoney=function(n){return "$"+nf.format(Math.round(n));};
+  var fmtMoney2=function(n){return "$"+n.toFixed(2);};
+  function render(){
+    var i=read(),r=compute(i);
+    animateNum($("oInboxes"),r.inboxes,fmtInt);
+    animateNum($("oDomains"),r.domains,fmtInt);
+    animateNum($("oIps"),r.ips,fmtInt);
+    animateNum($("oReplies"),r.repliesDay,fmtInt);
+    animateNum($("oPos"),r.posDay,function(n){return n>=10?fmtInt(n):n.toFixed(1);});
+    animateNum($("oMonthly"),r.monthlySends,fmtInt);
+    var maxScale=Math.max(r.inboxes,1);
+    var logW=function(v){return Math.max(2,Math.log10(v+1)/Math.log10(maxScale+1)*100);};
+    $("sInboxes").style.width=logW(r.inboxes)+"%";
+    $("sDomains").style.width=logW(r.domains)+"%";
+    $("sIps").style.width=logW(r.ips)+"%";
+    $("svInboxes").textContent=fmtInt(r.inboxes);
+    $("svDomains").textContent=fmtInt(r.domains);
+    $("svIps").textContent=fmtInt(r.ips);
+    var fl=$("flags");fl.innerHTML="";
+    flagsFor(i,r).forEach(function(x){var d=document.createElement("div");d.className="flag "+x[0];d.textContent=x[1];fl.appendChild(d);});
+    animateNum($("aCost"),r.costA,fmtMoney);
+    animateNum($("bCost"),r.costB,fmtMoney);
+    var maxCost=Math.max(r.costA,r.costB,1);
+    $("barHosted").style.width=Math.max(1.5,r.costA/maxCost*100)+"%";
+    $("barPrivate").style.width=Math.max(1.5,r.costB/maxCost*100)+"%";
+    $("aMeta").textContent=fmtMoney2(r.kA)+" per 1,000 sends · "+(r.pA?fmtMoney2(r.pA)+" per positive reply":"no positive replies at this rate");
+    $("bMeta").textContent=fmtMoney2(r.kB)+" per 1,000 sends · "+(r.pB?fmtMoney2(r.pB)+" per positive reply":"no positive replies at this rate");
+    $("tagHosted").hidden=!(r.costA<r.costB);
+    $("tagPrivate").hidden=!(r.costB<r.costA);
+    $("cardHosted").classList.toggle("win",r.costA<r.costB);
+    $("cardPrivate").classList.toggle("win",r.costB<r.costA);
+    $("pbServer").textContent=fmtMoney(i.serverCost);
+    $("pbIpsLabel").textContent="Extra IPs ("+fmtInt(r.ipExtra)+" × "+fmtMoney2(i.ipCost)+")";
+    $("pbIps").textContent=fmtMoney(r.ipMonthly);
+    $("pbDomains").textContent=fmtMoney(r.domainMonthly);
+    $("pbTool").textContent=fmtMoney(i.toolCost);
+    $("pbTotal").textContent=fmtMoney(r.costB);
+    $("pbSubnets").textContent=fmtInt(r.subnets);
+    $("pbDns").textContent=fmtInt(r.dnsRecords);
+    $("pbUpfront").textContent=fmtMoney(r.upfront);
+    $("pbBreak").textContent=i.buildFee>0?(r.saving>0?r.breakEven.toFixed(1)+" months":"Never — hosted is cheaper"):"Enter a build fee";
+    var ramp=[["Weeks 1–2",0],["Week 3 · 25%",.25],["Week 4 · 50%",.5],["Week 5 · 75%",.75],["Week 6 · 100%",1]];
+    var rb=$("ramp");rb.innerHTML="";
+    ramp.forEach(function(s){
+      var row=document.createElement("div");row.className="ramp-row";
+      var lab=document.createElement("span");lab.textContent=s[0];
+      var track=document.createElement("div");track.className="ramp-track";
+      var fill=document.createElement("div");fill.className="ramp-fill";fill.style.width=(s[1]*100)+"%";
+      track.appendChild(fill);
+      var val=document.createElement("span");val.className="val";
+      val.textContent=s[1]===0?"warmup only":fmtInt(i.daily*s[1])+" / day";
+      row.appendChild(lab);row.appendChild(track);row.appendChild(val);rb.appendChild(row);
+    });
+    var btns=document.querySelectorAll("#presets button");
+    btns.forEach(function(b){b.classList.toggle("on",parseFloat(b.getAttribute("data-daily"))===i.daily);});
+  }
+  ids.forEach(function(k){$(k).addEventListener("input",render);});
+  document.querySelectorAll("#presets button").forEach(function(b){
+    b.addEventListener("click",function(){$("daily").value=b.getAttribute("data-daily");render();});
+  });
+  render();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+<script src="/chat-widget.js" defer></script>
+</body>
+</html>
