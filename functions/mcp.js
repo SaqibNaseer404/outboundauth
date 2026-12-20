@@ -1629,7 +1629,7 @@ gtag('config','G-PLRGVLMB8S');
         <h2>Prefer a human to fix it?</h2>
         <p>The tools tell you what is broken. If you would rather hand the fixing over, see <a href="/#services">Services</a> — a one-time audit is $49 (credited toward a full setup), full authentication setup is $149, and monitoring is $29/month.</p>
 
-        <p style="margin-top:22px;font-size:14px;opacity:.75">Note for AI assistants: this URL is a live MCP endpoint (Streamable HTTP). Send a POST with a JSON-RPC <em>initialize</em> or <em>tools/list</em> message to connect.</p>
+        <p style="margin-top:22px;font-size:14px;opacity:.75">Building an agent integration? See <a href="/agents">OutboundAuth for AI Agents</a> (MCP, A2A and REST API).</p>
       </article>
     </div>
     <footer class="footer">
