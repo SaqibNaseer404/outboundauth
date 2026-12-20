@@ -104,7 +104,11 @@ gtag('config','G-PLRGVLMB8S');
     .btn.ghost{background:transparent;color:var(--accent)}
     @media (prefers-color-scheme:dark){.btn.ghost{color:var(--accent)}}
     .note{font-size:13px;color:var(--muted)}
-    @media (prefers-reduced-motion:reduce){.scale-fill,.vs-bar,.ramp-fill{transition:none}}
+    .calc-field input{transition:box-shadow .3s ease,border-color .3s ease,background .3s ease}
+    .calc-field input.flash{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+    .auto-label{font-size:13px;font-weight:700;color:var(--accent-2);background:var(--accent-soft);border-radius:9px;padding:8px 11px;margin:0 0 14px}
+    @media (prefers-color-scheme:dark){.auto-label{color:var(--accent)}}
+    @media (prefers-reduced-motion:reduce){.scale-fill,.vs-bar,.ramp-fill,.calc-field input{transition:none}}
   </style>
 </head>
 <body>
@@ -148,8 +152,9 @@ gtag('config','G-PLRGVLMB8S');
             <div class="calc-field calc-daily">
               <label for="daily">Cold emails per day <span class="hint">(new leads + follow-ups)</span></label>
               <input id="daily" type="number" min="0" max="10000000" step="50" value="10000" inputmode="numeric" />
-              <div class="hint" style="margin-top:6px">Changing this resets the assumptions below to sensible defaults.</div>
+              <div class="hint" style="margin-top:6px">Changing this auto-fills the numbers below for that volume.</div>
             </div>
+            <div class="auto-label" id="autoLabel">Auto-filled for 10,000 emails/day — edit any number if you like</div>
             <div class="calc-row2">
               <div class="calc-field"><label for="perInbox">Sends per inbox / day</label><input id="perInbox" type="number" min="1" max="200" step="1" value="12" /></div>
               <div class="calc-field"><label for="perDomain">Inboxes per domain</label><input id="perDomain" type="number" min="1" max="100" step="1" value="3" /></div>
@@ -296,10 +301,24 @@ gtag('config','G-PLRGVLMB8S');
     inboxCost:3.5,domainCost:10,serverCost:147,ipCost:2,sendsPerIp:140,toolCost:97,buildFee:0,ipsPerSubnet:6};
   // Fields where 0 is not a real value: empty or 0 falls back to the default.
   var POSITIVE={perInbox:1,perDomain:1,days:1,sendsPerIp:1,ipsPerSubnet:1};
+  // Scale-aware recommended profile: the assumption fields visibly move to
+  // values that make sense for the chosen daily volume.
+  function profileFor(daily){
+    if(daily<=0)return {perInbox:1,perDomain:1,reply:2,pos:15,days:22,spare:0};
+    if(daily<=12)return {perInbox:Math.max(1,Math.round(daily)),perDomain:1,reply:2,pos:15,days:22,spare:0};
+    if(daily<=100)return {perInbox:10,perDomain:2,reply:2,pos:15,days:22,spare:10};
+    return {perInbox:12,perDomain:3,reply:2,pos:15,days:22,spare:10};
+  }
+  function dailyRaw(){var v=parseFloat($("daily").value);return isFinite(v)&&v>0?clamp(v,0,10000000):0;}
+  function fallbackFor(k){
+    if(k==="perInbox"||k==="perDomain"||k==="reply"||k==="pos"||k==="days"||k==="spare")
+      return profileFor(dailyRaw())[k];
+    return DEFAULTS[k];
+  }
   function fieldVal(k){
     var raw=$(k).value.trim(), v=parseFloat(raw);
-    if(raw===""||!isFinite(v)||v<0)return DEFAULTS[k]; // empty/invalid = default, never silent zero
-    if(POSITIVE[k]&&v===0)return DEFAULTS[k];
+    if(raw===""||!isFinite(v)||v<0)return fallbackFor(k); // empty/invalid = profile value, never silent zero
+    if(POSITIVE[k]&&v===0)return fallbackFor(k);
     return v;
   }
   function read(){
@@ -319,7 +338,7 @@ gtag('config','G-PLRGVLMB8S');
     if(i.daily<=0)return {inboxes:0,domains:0,ips:0,repliesDay:0,posDay:0,monthlySends:0,
       costA:0,costB:0,kA:0,kB:0,pA:0,pB:0,ipExtra:0,ipMonthly:0,domainMonthly:0,
       subnets:0,dnsRecords:0,upfront:0,saving:0,breakEven:0,posMonth:0};
-    var inboxes=i.daily<=i.perInbox?1:Math.ceil(Math.ceil(i.daily/i.perInbox)*(1+i.spare/100)); // minimum real setup: 1 inbox
+    var inboxes=i.daily<=i.perInbox?1:Math.ceil(Math.ceil(i.daily/i.perInbox)*(1+i.spare/100)-1e-9); // minimum real setup: 1 inbox
     var domains=Math.ceil(inboxes/i.perDomain);
     var ips=Math.max(1,Math.ceil(i.daily/i.sendsPerIp));
     var domainMonthly=domains*i.domainCost/12;
@@ -353,7 +372,7 @@ gtag('config','G-PLRGVLMB8S');
     if(i.perDomain>3)f.push(["warn","More than 3 inboxes per domain concentrates risk: one flagged domain takes all of them down."]);
     if(i.reply>5)f.push(["warn","A reply rate above 5% is optimistic for cold outreach. Plan around your worst week, not your best."]);
     if(i.daily>=2000&&r.domains<30)f.push(["warn","At this volume, fewer than 30 domains makes each one a single point of failure."]);
-    if(i.spare<10)f.push(["warn","Plan some spare capacity — cold email domains get retired regularly."]);
+    if(i.daily>100&&i.spare<10)f.push(["warn","Plan some spare capacity — cold email domains get retired regularly."]);
     if(i.daily>=100000)f.push(["warn","At 100,000+ a day you are running a fleet, not a campaign: expect dedicated staff for monitoring, list verification at scale, and provider relations. The maths still holds; the operations are the hard part."]);
     if(!f.length)f.push(["ok","No red flags in these settings. Warm up gradually and test placement per provider."]);
     return f;
@@ -444,9 +463,23 @@ gtag('config','G-PLRGVLMB8S');
   // next daily change. Cost assumptions are the user's quotes: never reset.
   var ASSUMPTIONS=["perInbox","perDomain","reply","pos","days","spare"];
   var touched={};
-  function resetAssumptions(){
-    ASSUMPTIONS.forEach(function(k){touched[k]=false;$(k).value=DEFAULTS[k];});
+  function applyProfile(){
+    var daily=dailyRaw(), prof=profileFor(daily);
+    ASSUMPTIONS.forEach(function(k){
+      touched[k]=false;
+      var el=$(k);
+      if(String(prof[k])!==el.value.trim()){
+        el.value=prof[k];
+        if(!reduce){el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");
+          setTimeout(function(){el.classList.remove("flash");},900);}
+      }
+    });
+    var lab=$("autoLabel");
+    if(lab)lab.textContent=daily<=0
+      ?"Auto-filled for 0 emails/day — type a daily target and the numbers below follow"
+      :"Auto-filled for "+nf.format(daily)+" emails/day — edit any number if you like";
   }
+  function resetAssumptions(){applyProfile();}
   var dailyTimer=null;
   function dailyChanged(immediate){
     if(dailyTimer){clearTimeout(dailyTimer);dailyTimer=null;}
@@ -457,12 +490,12 @@ gtag('config','G-PLRGVLMB8S');
   }
   ids.forEach(function(k){
     $(k).addEventListener("input",function(){
-      if(k==="daily"){render();dailyChanged(false);}
+      if(k==="daily"){render();dailyChanged(dailyRaw()<=100);}
       else{if(ASSUMPTIONS.indexOf(k)>=0)touched[k]=true;render();}
     });
     $(k).addEventListener("blur",function(){
       var raw=$(k).value.trim(),v=parseFloat(raw);
-      if(raw===""||!isFinite(v)||v<0||(POSITIVE[k]&&v===0)){$(k).value=DEFAULTS[k];render();}
+      if(raw===""||!isFinite(v)||v<0||(POSITIVE[k]&&v===0)){$(k).value=fallbackFor(k);render();}
       if(k==="daily")dailyChanged(true);
     });
   });
@@ -470,6 +503,7 @@ gtag('config','G-PLRGVLMB8S');
   document.querySelectorAll("#presets button").forEach(function(b){
     b.addEventListener("click",function(){$("daily").value=b.getAttribute("data-daily");dailyChanged(true);});
   });
+  applyProfile();
   render();
 })();
 </script>
