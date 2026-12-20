@@ -66,12 +66,275 @@ gtag('config','G-PLRGVLMB8S');
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"role":"user","parts":[{"kind":"text","text":"Check example.com"}],"messageId":"msg-1"}}}'</code></pre>
       <p>Response shape: <code>result.task.status.state = "TASK_STATE_COMPLETED"</code>, with an artifact containing the text report and structured data (domain, overall score, SPF/DKIM/DMARC/MX/blacklist sections).</p>
+      <p><strong>Test log:</strong> 2026-12-20T17:06Z · task <code>44cab258-432f-49ce-a3c0-4485276eea0b</code> · <code>TASK_STATE_COMPLETED</code> · under 2 seconds. Method naming: the canonical A2A v1.0 method is <code>SendMessage</code>; the legacy <code>message/send</code> name is also accepted — both verified against the live endpoint. No authentication is required for read-only domain checks, and no published rate limit yet; please use it fairly.</p>
+      <details><summary>Raw request JSON (exact, copyable)</summary><pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: &quot;test-2026-12-20&quot;,
+  &quot;method&quot;: &quot;message/send&quot;,
+  &quot;params&quot;: {
+    &quot;message&quot;: {
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;parts&quot;: [
+        {
+          &quot;kind&quot;: &quot;text&quot;,
+          &quot;text&quot;: &quot;Check example.com&quot;
+        }
+      ],
+      &quot;messageId&quot;: &quot;msg-2026-12-20-001&quot;
+    }
+  }
+}</code></pre></details>
+      <details><summary>Raw response JSON (exact, from the test above)</summary><pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>{
+  &quot;jsonrpc&quot;: &quot;2.0&quot;,
+  &quot;id&quot;: &quot;test-2026-12-20&quot;,
+  &quot;result&quot;: {
+    &quot;task&quot;: {
+      &quot;id&quot;: &quot;44cab258-432f-49ce-a3c0-4485276eea0b&quot;,
+      &quot;contextId&quot;: &quot;d6c3ceef-2fa9-4e05-a8cc-1cd5db6f229a&quot;,
+      &quot;status&quot;: {
+        &quot;state&quot;: &quot;TASK_STATE_COMPLETED&quot;,
+        &quot;timestamp&quot;: &quot;2026-12-20T17:06:14.994Z&quot;
+      },
+      &quot;artifacts&quot;: [
+        {
+          &quot;artifactId&quot;: &quot;9013c577-6575-4da2-9f9b-38df60159af9&quot;,
+          &quot;name&quot;: &quot;email-auth-check-example.com&quot;,
+          &quot;description&quot;: &quot;SPF, DKIM, DMARC, MX and blacklist check for example.com&quot;,
+          &quot;parts&quot;: [
+            {
+              &quot;text&quot;: &quot;Email authentication check for example.com\nOverall score: 86/100\nSPF: (100/100) looks good\n  - SPF record found\n  - Strong default policy\n  - DNS lookup count is safe\nDKIM: (55/100) needs attention\n  - Version is acceptable\n  - Recognized key type\n  - Public key is missing or revoked\n  - 10 selectors publish keys\nDMARC: (90/100) looks good\n  - DMARC record found\n  - Reject policy enabled\n  - No aggregate report inbox\nMX: (100/100) looks good\n  - 1 mail server found\nBlacklists: (100/100) looks good\n  - Checking 1 IP\n  - 104.20.23.154 is clean\nBIMI: not found \u00b7 MTA-STS: not found \u00b7 TLS-RPT: not found\nFull plain-English report: https://outboundauth.com (free checker). Setup help: https://outboundauth.com/#services&quot;
+            },
+            {
+              &quot;data&quot;: {
+                &quot;domain&quot;: &quot;example.com&quot;,
+                &quot;overall&quot;: 86,
+                &quot;verdict&quot;: &quot;healthy \u2014 keep monitoring for quiet changes&quot;,
+                &quot;spf&quot;: {
+                  &quot;score&quot;: 100,
+                  &quot;verdict&quot;: &quot;looks good&quot;,
+                  &quot;record&quot;: &quot;v=spf1 -all&quot;,
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;SPF record found&quot;,
+                      &quot;detail&quot;: &quot;The record begins with v=spf1.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;Strong default policy&quot;,
+                      &quot;detail&quot;: &quot;-all tells receivers to fail unauthorized sources.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;DNS lookup count is safe&quot;,
+                      &quot;detail&quot;: &quot;0 direct lookups declared; the limit is 10 including nested includes.&quot;
+                    }
+                  ]
+                },
+                &quot;dkim&quot;: {
+                  &quot;score&quot;: 55,
+                  &quot;verdict&quot;: &quot;needs attention&quot;,
+                  &quot;selectors_checked&quot;: [
+                    &quot;google&quot;,
+                    &quot;selector1&quot;,
+                    &quot;selector2&quot;,
+                    &quot;s1&quot;,
+                    &quot;s2&quot;,
+                    &quot;k1&quot;,
+                    &quot;k2&quot;,
+                    &quot;mail&quot;,
+                    &quot;dkim&quot;,
+                    &quot;default&quot;
+                  ],
+                  &quot;found&quot;: [
+                    {
+                      &quot;selector&quot;: &quot;google&quot;,
+                      &quot;host&quot;: &quot;google._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;selector1&quot;,
+                      &quot;host&quot;: &quot;selector1._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;selector2&quot;,
+                      &quot;host&quot;: &quot;selector2._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;s1&quot;,
+                      &quot;host&quot;: &quot;s1._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;s2&quot;,
+                      &quot;host&quot;: &quot;s2._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;k1&quot;,
+                      &quot;host&quot;: &quot;k1._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;k2&quot;,
+                      &quot;host&quot;: &quot;k2._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;mail&quot;,
+                      &quot;host&quot;: &quot;mail._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;dkim&quot;,
+                      &quot;host&quot;: &quot;dkim._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    },
+                    {
+                      &quot;selector&quot;: &quot;default&quot;,
+                      &quot;host&quot;: &quot;default._domainkey.example.com&quot;,
+                      &quot;record&quot;: &quot;v=DKIM1; p=&quot;
+                    }
+                  ],
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;Version is acceptable&quot;,
+                      &quot;detail&quot;: &quot;v=DKIM1 is present.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;Recognized key type&quot;,
+                      &quot;detail&quot;: &quot;rsa key declared.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;bad&quot;,
+                      &quot;title&quot;: &quot;Public key is missing or revoked&quot;,
+                      &quot;detail&quot;: &quot;The p= tag is empty at google._domainkey.example.com.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;10 selectors publish keys&quot;,
+                      &quot;detail&quot;: &quot;google._domainkey.example.com, selector1._domainkey.example.com, selector2._domainkey.example.com, s1._domainkey.example.com, s2._domainkey.example.com, k1._domainkey.example.com, k2._domainkey.example.com, mail._domainkey.example.com, dkim._domainkey.example.com, default._domainkey.example.com&quot;
+                    }
+                  ]
+                },
+                &quot;dmarc&quot;: {
+                  &quot;score&quot;: 90,
+                  &quot;verdict&quot;: &quot;looks good&quot;,
+                  &quot;record&quot;: &quot;v=DMARC1;p=reject;sp=reject;adkim=s;aspf=s&quot;,
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;DMARC record found&quot;,
+                      &quot;detail&quot;: &quot;Version tag v=DMARC1 is valid.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;Reject policy enabled&quot;,
+                      &quot;detail&quot;: &quot;Unauthenticated mail is requested to be rejected.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;warn&quot;,
+                      &quot;title&quot;: &quot;No aggregate report inbox&quot;,
+                      &quot;detail&quot;: &quot;Add rua=mailto:... to see who sends as your domain.&quot;
+                    }
+                  ]
+                },
+                &quot;mx&quot;: {
+                  &quot;score&quot;: 100,
+                  &quot;verdict&quot;: &quot;looks good&quot;,
+                  &quot;hosts&quot;: [
+                    {
+                      &quot;priority&quot;: 0,
+                      &quot;host&quot;: &quot;&quot;
+                    }
+                  ],
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;1 mail server found&quot;,
+                      &quot;detail&quot;: &quot; (priority 0)&quot;
+                    }
+                  ]
+                },
+                &quot;blacklists&quot;: {
+                  &quot;score&quot;: 100,
+                  &quot;verdict&quot;: &quot;looks good&quot;,
+                  &quot;ips_checked&quot;: [
+                    &quot;104.20.23.154&quot;
+                  ],
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;Checking 1 IP&quot;,
+                      &quot;detail&quot;: &quot;104.20.23.154 \u2014 resolved from the domain and its mail servers.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;ok&quot;,
+                      &quot;title&quot;: &quot;104.20.23.154 is clean&quot;,
+                      &quot;detail&quot;: &quot;Not listed on Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT L1, Mailspike, DroneBL, UBL (Unsubscore).&quot;
+                    }
+                  ]
+                },
+                &quot;extras&quot;: {
+                  &quot;bimi&quot;: null,
+                  &quot;mta_sts&quot;: null,
+                  &quot;tls_rpt&quot;: null,
+                  &quot;findings&quot;: [
+                    {
+                      &quot;level&quot;: &quot;warn&quot;,
+                      &quot;title&quot;: &quot;No BIMI record&quot;,
+                      &quot;detail&quot;: &quot;BIMI puts your logo next to your mail in Gmail and Yahoo. It needs DMARC at quarantine or reject first, then a default._bimi TXT record pointing at your logo.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;warn&quot;,
+                      &quot;title&quot;: &quot;No MTA-STS record&quot;,
+                      &quot;detail&quot;: &quot;MTA-STS forces encrypted delivery to your mail servers and blocks downgrade attacks. It needs a _mta-sts TXT record plus a policy file hosted at mta-sts.example.com/.well-known/mta-sts.txt.&quot;
+                    },
+                    {
+                      &quot;level&quot;: &quot;warn&quot;,
+                      &quot;title&quot;: &quot;No TLS-RPT record&quot;,
+                      &quot;detail&quot;: &quot;TLS-RPT asks receivers to report encrypted-delivery failures, so silent TLS problems become visible. One _smtp._tls TXT record with a report address turns it on.&quot;
+                    }
+                  ]
+                },
+                &quot;problems&quot;: [
+                  {
+                    &quot;area&quot;: &quot;DMARC&quot;,
+                    &quot;level&quot;: &quot;warn&quot;,
+                    &quot;title&quot;: &quot;No aggregate report inbox&quot;
+                  }
+                ],
+                &quot;fix_order&quot;: &quot;Authentication first (SPF, then DKIM, then DMARC), then any blacklist listing, then MX issues.&quot;,
+                &quot;source&quot;: &quot;OutboundAuth \u2014 https://outboundauth.com&quot;
+              }
+            }
+          ]
+        }
+      ],
+      &quot;history&quot;: [
+        {
+          &quot;messageId&quot;: &quot;msg-2026-12-20-001&quot;,
+          &quot;role&quot;: &quot;ROLE_USER&quot;,
+          &quot;parts&quot;: [
+            {
+              &quot;text&quot;: &quot;Check example.com&quot;
+            }
+          ]
+        }
+      ]
+    }
+  }
+}</code></pre></details>
       <h2>REST API — for any software</h2>
       <p>Plain JSON over HTTPS: <code>GET https://outboundauth.com/api/check?domain=example.com</code> returns the full report. Add <code>&amp;part=spf</code>, <code>dkim</code>, <code>dmarc</code>, <code>mx</code>, <code>blacklists</code> or <code>extras</code> (BIMI, MTA-STS, TLS-RPT) for a single section.</p>
       <h2>llms.txt — the map for AI crawlers</h2>
       <p>A short machine-readable map of the MCP server, A2A agent, API, free tools and guides lives at <a href="/llms.txt">outboundauth.com/llms.txt</a>.</p>
       <h2>What the checks cover</h2>
-      <p>SPF record and lookup count, DKIM selectors, DMARC policy and reporting, MX hosts, blacklist listings, plus BIMI, MTA-STS and TLS-RPT. The same engine powers the <a href="/">free checker</a>, the <a href="/spf-checker">tool pages</a> and the <a href="/guides">22 plain-language guides</a>.</p>
+      <p>SPF record and lookup count, DKIM selectors, DMARC policy and reporting, MX hosts, blacklist listings, plus BIMI, MTA-STS and TLS-RPT. The same engine powers the <a href="/">free checker</a>, the <a href="/spf-checker">tool pages</a> and the <a href="/guides">24 plain-language guides</a>.</p>
       <p>Building something that sends email? If your own domain scores low, the <a href="/#services">done-for-you setup</a> fixes it properly.</p>
     </article>
 </main>
