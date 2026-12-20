@@ -58,7 +58,7 @@ gtag('config','G-PLRGVLMB8S');
       <article class="article">
         <div class="kicker">Free tool</div>
         <h1>Blacklist checker: are you on a spam list?</h1>
-        <p class="lede">One listing can send every email to spam. Type your domain and we check your mail server IPs against the major blacklists.</p>
+        <p class="lede">One listing can send every email to spam. Type your domain and we check your mail server IPs against 7 major blacklists: Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT L1, Mailspike, DroneBL and UBL (Unsubscore).</p>
         <form id="tool-form">
           <div class="field">
             <label for="domain">Domain</label>
@@ -68,7 +68,7 @@ gtag('config','G-PLRGVLMB8S');
         </form>
         <div id="result" class="result" aria-live="polite"></div>
         <h2>What this blacklist checker does</h2>
-        <p>Blacklists (DNSBLs) are public lists of IP addresses known for spam. Receivers check them before accepting mail. This tool finds your domain's mail server IPs from its MX records and queries the major lists — including Spamhaus, Barracuda, SORBS and SpamCop — then tells you plainly whether you are listed.</p>
+        <p>Blacklists (DNSBLs) are public lists of IP addresses known for spam. Receivers check them before accepting mail. This tool finds your domain's mail server IPs from its MX records and queries 7 lists — Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT L1, Mailspike, DroneBL and UBL (Unsubscore) — then tells you plainly whether you are listed. Clean on these 7 lists is a good sign, but it is not proof of universal reputation: other lists and receiver-side filters exist that no public checker can see.</p>
         <h2>If you are listed</h2>
         <p>First, stop the cause: a compromised mailbox, a bought list, or a tool sending too fast. Delisting without fixing the cause just gets you listed again, usually for longer. Then follow the list's own removal process — most have a lookup page with the reason and a delist form. If you send through Google Workspace or Microsoft 365, your sending IPs are theirs and shared; a listing there is rare and usually their problem to clear. The risk is highest on cheap shared hosting, where one spammer on your server can list everyone.</p>
         <p>Blacklists are one signal among many. If mail is landing in spam with a clean blacklist result, work through <a href="/guides/why-emails-go-to-spam">why emails go to spam</a> and the <a href="/guides/cold-email-deliverability-checklist">cold email deliverability checklist</a>.</p>
@@ -127,7 +127,7 @@ if ('serviceWorker' in navigator) {
     var cls = score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'bad';
     var h = '<div class="scoreline"><div class="score ' + cls + '">' + esc(score) + '</div>' +
       '<div class="score-copy"><h3>' + esc(data.domain) + ' — ' + esc(sec.verdict || '') + '</h3>' +
-      '<p>Live DNS check, just now. Full report with every record: <a href="/?domain=' + encodeURIComponent(data.domain) + '">run the complete check</a>.</p></div></div>';
+      '<p>Last checked: '+esc(new Date().toLocaleString())+' — live DNS check against 7 lists: Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT L1, Mailspike, DroneBL and UBL (Unsubscore). Clean here is not proof of universal reputation. Full report with every record: <a href="/?domain=' + encodeURIComponent(data.domain) + '">run the complete check</a>.</p></div></div>';
     if (sec.record) h += '<div class="record-box"><code>' + esc(sec.record) + '</code></div>';
     if (sec.hosts && sec.hosts.length) {
       h += '<div class="record-box"><code>' + sec.hosts.map(function (x) { return esc(x.priority) + '  ' + esc(x.host); }).join('<br />') + '</code></div>';
