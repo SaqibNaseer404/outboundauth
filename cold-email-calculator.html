@@ -55,6 +55,10 @@ gtag('config','G-PLRGVLMB8S');
     .kpi{background:var(--surface-2);border-radius:12px;padding:12px;overflow:hidden}
     .kpi .n{font-size:clamp(19px,3.4vw,27px);font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
     .kpi .l{font-size:12.5px;color:var(--muted)}
+    .kpi .f{font-size:11px;line-height:1.35;color:var(--muted);opacity:.85;margin-top:4px}
+    .copy-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 2px}
+    .copy-msg{font-size:13px;color:var(--muted)}
+    .copy-fallback{width:100%;min-height:120px;margin-top:8px;font:13px/1.5 ui-monospace,monospace}
     .scale{display:grid;gap:10px;margin:4px 0 18px}
     .scale-row{display:grid;grid-template-columns:118px 1fr 92px;align-items:center;gap:10px;font-size:13px}
     .scale-row .lab{font-weight:700;color:var(--muted)}
@@ -186,9 +190,9 @@ gtag('config','G-PLRGVLMB8S');
           <div class="calc-card" aria-live="polite">
             <h3 class="t">What you need</h3>
             <div class="kpis">
-              <div class="kpi"><div class="n" id="oInboxes">–</div><div class="l">inboxes</div></div>
-              <div class="kpi"><div class="n" id="oDomains">–</div><div class="l">sending domains</div></div>
-              <div class="kpi"><div class="n" id="oIps">–</div><div class="l">dedicated IPs (private)</div></div>
+              <div class="kpi"><div class="n" id="oInboxes">–</div><div class="l">inboxes</div><div class="f">daily ÷ sends per inbox, rounded up, plus spare</div></div>
+              <div class="kpi"><div class="n" id="oDomains">–</div><div class="l">sending domains</div><div class="f">inboxes ÷ inboxes per domain, rounded up</div></div>
+              <div class="kpi"><div class="n" id="oIps">–</div><div class="l">dedicated IPs (private)</div><div class="f">daily ÷ sends per IP, rounded up</div></div>
               <div class="kpi"><div class="n" id="oReplies">–</div><div class="l">replies / day</div></div>
               <div class="kpi"><div class="n" id="oPos">–</div><div class="l">positive replies / day</div></div>
               <div class="kpi"><div class="n" id="oMonthly">–</div><div class="l">emails / month</div></div>
@@ -215,6 +219,11 @@ gtag('config','G-PLRGVLMB8S');
               </div>
             </div>
             <p class="note">Both routes include domains and your sending tool, and need the same inboxes and domains. The private route also needs a one-time build — mail server, DNS for every domain, inbox creation. Enter a build fee above to see payback.</p>
+            <div class="copy-row">
+              <button class="btn ghost" type="button" id="copyPlan">Copy my plan</button>
+              <span class="copy-msg" id="copyMsg" aria-live="polite"></span>
+            </div>
+            <textarea class="copy-fallback" id="copyFallback" readonly hidden aria-label="Your plan summary — select and copy"></textarea>
 
             <h3 class="t" style="margin-top:20px">Private server breakdown</h3>
             <table class="calc-table"><tbody>
@@ -511,6 +520,33 @@ gtag('config','G-PLRGVLMB8S');
   document.querySelectorAll("#presets button").forEach(function(b){
     b.addEventListener("click",function(){$("daily").value=b.getAttribute("data-daily");dailyChanged(true);});
   });
+  function planSummary(){
+    var i=read(),r=compute(i);
+    var cheaper=i.daily<=0?"none — no sending planned":(r.costA<r.costB?"Hosted inboxes":(r.costB<r.costA?"Private server + dedicated IPs":"Both routes cost the same"));
+    return [
+      "My cold email infrastructure plan (OutboundAuth calculator)",
+      "Daily target: "+fmtInt(i.daily)+" cold emails/day ("+fmtInt(r.monthlySends)+"/month)",
+      "Inboxes needed: "+fmtInt(r.inboxes),
+      "Sending domains: "+fmtInt(r.domains),
+      "Dedicated IPs (private route): "+fmtInt(r.ips),
+      "Hosted inboxes route: "+fmtMoney(r.costA)+"/month",
+      "Private server route: "+fmtMoney(r.costB)+"/month",
+      "Cheaper route: "+cheaper,
+      "Assumptions: "+i.perInbox+" sends/inbox/day, "+i.perDomain+" inboxes/domain, "+i.spare+"% spare, "+i.reply+"% reply rate, "+i.pos+"% positive share, "+i.days+" sending days/month, hosted inbox "+fmtMoney2(i.inboxCost)+"/month, domain "+fmtMoney2(i.domainCost)+"/year, server "+fmtMoney(i.serverCost)+"/month, extra IP "+fmtMoney2(i.ipCost)+"/month, "+i.sendsPerIp+" sends/IP/day, tool "+fmtMoney(i.toolCost)+"/month.",
+      "Planning estimates only — cost is not inbox placement.",
+      "Work out your own numbers: https://outboundauth.com/cold-email-calculator"
+    ].join("\n");
+  }
+  var copyBtn=$("copyPlan");
+  if(copyBtn)copyBtn.addEventListener("click",function(){
+    var text=planSummary(),msg=$("copyMsg"),fb=$("copyFallback");
+    function done(){msg.textContent="Copied ✓";fb.hidden=true;setTimeout(function(){msg.textContent="";},2500);}
+    function fallback(){fb.value=text;fb.hidden=false;fb.focus();fb.select();msg.textContent="Select the text and copy it.";}
+    if(navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(done).catch(fallback);
+    }else fallback();
+  });
+
   applyProfile();
   render();
 })();
