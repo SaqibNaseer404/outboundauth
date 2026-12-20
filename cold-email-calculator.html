@@ -148,6 +148,7 @@ gtag('config','G-PLRGVLMB8S');
             <div class="calc-field calc-daily">
               <label for="daily">Cold emails per day <span class="hint">(new leads + follow-ups)</span></label>
               <input id="daily" type="number" min="0" max="10000000" step="50" value="10000" inputmode="numeric" />
+              <div class="hint" style="margin-top:6px">Changing this resets the assumptions below to sensible defaults.</div>
             </div>
             <div class="calc-row2">
               <div class="calc-field"><label for="perInbox">Sends per inbox / day</label><input id="perInbox" type="number" min="1" max="200" step="1" value="12" /></div>
@@ -437,15 +438,37 @@ gtag('config','G-PLRGVLMB8S');
     var btns=document.querySelectorAll("#presets button");
     btns.forEach(function(b){b.classList.toggle("on",parseFloat(b.getAttribute("data-daily"))===i.daily);});
   }
+  // Changing the daily target puts the dependent assumptions back to sane
+  // defaults, so leftover test values (e.g. 1 send/inbox) never distort a
+  // new volume. Edits made after a daily change are respected until the
+  // next daily change. Cost assumptions are the user's quotes: never reset.
+  var ASSUMPTIONS=["perInbox","perDomain","reply","pos","days","spare"];
+  var touched={};
+  function resetAssumptions(){
+    ASSUMPTIONS.forEach(function(k){touched[k]=false;$(k).value=DEFAULTS[k];});
+  }
+  var dailyTimer=null;
+  function dailyChanged(immediate){
+    if(dailyTimer){clearTimeout(dailyTimer);dailyTimer=null;}
+    if(immediate){resetAssumptions();render();return;}
+    // Debounced while typing so mid-typing keystrokes are not fought;
+    // results still update live on every keystroke via render().
+    dailyTimer=setTimeout(function(){dailyTimer=null;resetAssumptions();render();},500);
+  }
   ids.forEach(function(k){
-    $(k).addEventListener("input",render);
+    $(k).addEventListener("input",function(){
+      if(k==="daily"){render();dailyChanged(false);}
+      else{if(ASSUMPTIONS.indexOf(k)>=0)touched[k]=true;render();}
+    });
     $(k).addEventListener("blur",function(){
       var raw=$(k).value.trim(),v=parseFloat(raw);
       if(raw===""||!isFinite(v)||v<0||(POSITIVE[k]&&v===0)){$(k).value=DEFAULTS[k];render();}
+      if(k==="daily")dailyChanged(true);
     });
   });
+  $("daily").addEventListener("change",function(){dailyChanged(true);});
   document.querySelectorAll("#presets button").forEach(function(b){
-    b.addEventListener("click",function(){$("daily").value=b.getAttribute("data-daily");render();});
+    b.addEventListener("click",function(){$("daily").value=b.getAttribute("data-daily");dailyChanged(true);});
   });
   render();
 })();
