@@ -1,5 +1,5 @@
 /* OutboundAuth service worker — offline shell + stale-while-revalidate for same-origin assets */
-const CACHE = 'outboundauth-v3';
+const CACHE = 'outboundauth-v4';
 const CORE = ['/', '/index.html', '/styles.css', '/nav.js', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', (event) => {
