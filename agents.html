@@ -66,7 +66,7 @@ gtag('config','G-PLRGVLMB8S');
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"role":"user","parts":[{"kind":"text","text":"Check example.com"}],"messageId":"msg-1"}}}'</code></pre>
       <p>Response shape: <code>result.task.status.state = "TASK_STATE_COMPLETED"</code>, with an artifact containing the text report and structured data (domain, overall score, SPF/DKIM/DMARC/MX/blacklist sections).</p>
-      <p><strong>Test log:</strong> 2026-12-20T17:06Z · task <code>44cab258-432f-49ce-a3c0-4485276eea0b</code> · <code>TASK_STATE_COMPLETED</code> · under 2 seconds. Method naming: the canonical A2A v1.0 method is <code>SendMessage</code>; the legacy <code>message/send</code> name is also accepted — both verified against the live endpoint. No authentication is required for read-only domain checks, and no published rate limit yet; please use it fairly.</p>
+      <p><strong>Test log:</strong> 2026-12-20T17:06Z · task <code>44cab258-432f-49ce-a3c0-4485276eea0b</code> · <code>TASK_STATE_COMPLETED</code> · under 2 seconds. Method naming: the canonical A2A v1.0 method is <code>SendMessage</code>; the legacy <code>message/send</code> name is also accepted — both verified against the live endpoint. No authentication is required for read-only domain checks, and there is no published rate limit or uptime SLA yet; please use it fairly, cache results on your side, and re-check at most every few minutes per domain.</p>
       <details><summary>Raw request JSON (exact, copyable)</summary><pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>{
   &quot;jsonrpc&quot;: &quot;2.0&quot;,
   &quot;id&quot;: &quot;test-2026-12-20&quot;,
