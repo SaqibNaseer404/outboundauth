@@ -18,9 +18,10 @@
 - Email header analyzer: https://outboundauth.com/email-header-analyzer
 - SPF generator: https://outboundauth.com/spf-generator
 - DMARC generator: https://outboundauth.com/dmarc-generator
+- Cold email infrastructure calculator: https://outboundauth.com/cold-email-calculator
 
 ## Guides
-- All 22 plain-language guides: https://outboundauth.com/guides
+- All 24 plain-language guides: https://outboundauth.com/guides
 
 ## Services
 - Audit $49, Full Setup $149, Monitoring $29/month: https://outboundauth.com/#services
