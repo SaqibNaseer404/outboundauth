@@ -206,7 +206,7 @@ gtag('config','G-PLRGVLMB8S');
         </div>
       </div>
       <p class="cost-punch">Every one of them was a reply you never got.</p>
-      <p class="cost-fine">Example with typical numbers &mdash; run the free audit above to see your real placement rate.</p>
+      <p class="cost-fine">Illustrative example from assumed numbers &mdash; not a measured placement rate. The free check above inspects your authentication records; it does not measure inbox placement.</p>
     </section>
 
     <section class="proof-strip" aria-label="Accuracy check">
@@ -237,7 +237,7 @@ gtag('config','G-PLRGVLMB8S');
           <p class="proof-score">OutboundAuth&rsquo;s score for outboundauth.com: <strong>85/100</strong></p>
         </div>
       </div>
-      <p class="proof-note">The honest gap: MXToolbox checks 68 blacklists and once caught a listing on an obscure list that our check missed &mdash; so we expanded from 2 lists to 7 the same day, and we publish the comparison anyway. Run any domain yourself: the check is free and live, runs in your browser, and nothing is stored. (The optional weekly re-check below stores only your domain and email, so we can send your result.)</p>
+      <p class="proof-note">Why our own domain scores 85: outboundauth.com intentionally sends no email (SPF <code>v=spf1 -all</code>, DMARC <code>p=reject</code>, no mail servers), so DKIM and MX points reflect a non-sending domain by design, not a broken setup. The honest gap: MXToolbox checks 68 blacklists and once caught a listing on an obscure list that our check missed &mdash; so we expanded from 2 lists to 7 the same day, and we publish the comparison anyway. Run any domain yourself: the check is free and live, runs in your browser, and nothing is stored. (The optional weekly re-check below stores only your domain and email, so we can send your result.)</p>
     </section>
 
     <div class="workspace" id="toolkit">
@@ -261,7 +261,7 @@ gtag('config','G-PLRGVLMB8S');
             <div class="field"><label for="health-domain">Domain</label><input id="health-domain" inputmode="url" autocomplete="off" spellcheck="false" placeholder="example.com" /></div>
             <div class="actions"><button class="btn primary" id="health-run">Run health check</button></div>
             <div class="result" id="health-result" aria-live="polite"></div>
-            <div class="service-note"><strong>Private by design.</strong> Your browser queries public DNS directly — nothing is sent to our servers and nothing about your domain is stored. The Copilot chat is the one exception: what you type there is sent to our AI provider so it can answer, so keep private details out of it.</div>
+            <div class="service-note"><strong>Private by design.</strong> Your browser queries public DNS directly — nothing is sent to our servers and nothing about your domain is stored. The Copilot chat is the one exception: what you type there is sent to Google Gemini (free tier, as our privacy page discloses) so it can answer, so keep private details out of it.</div>
           </div>
         </section>
         <section class="panel" id="spf-panel" role="tabpanel" aria-labelledby="spf-tab" hidden>
