@@ -21,7 +21,7 @@
 - Cold email infrastructure calculator: https://outboundauth.com/cold-email-calculator
 
 ## Guides
-- All 24 plain-language guides: https://outboundauth.com/guides
+- All 25 plain-language guides: https://outboundauth.com/guides
 
 ## Services
 - Audit $49, Full Setup $149, Monitoring $29/month: https://outboundauth.com/#services
