@@ -74,7 +74,49 @@ async function doh(name, type) {
 
 function f(level, title, detail) { return { level, title, detail }; }
 
-function evalSpf(answers, domain) {
+// Recursively count SPF DNS lookups: include/redirect count once plus everything
+// nested inside them; a/mx/exists/ptr count once each. Depth- and cycle-safe.
+async function countSpfLookups(record, domain, seen, depth) {
+  const tokens = String(record || '').split(/\s+/);
+  let total = 0;
+  let direct = 0;
+  let cycle = false;
+  let capped = false;
+  for (const tok of tokens) {
+    const inc = tok.match(/^(?:[+?~-])?include:(.+)$/i);
+    const red = tok.match(/^redirect=(.+)$/i);
+    if (inc || red) {
+      total += 1; direct += 1;
+      const target = (inc ? inc[1] : red[1]).toLowerCase().replace(/\.$/, '');
+      if (seen.has(target)) { cycle = true; continue; }
+      if (depth >= 10 || total > 20) { capped = true; continue; }
+      seen.add(target);
+      const res = await doh(target, 'TXT');
+      const nested = res.ok ? (res.answers || []).filter(a => a.t === 16 && /^v=spf1/i.test(a.d))[0] : null;
+      if (nested) {
+        const sub = await countSpfLookups(nested.d, target, seen, depth + 1);
+        total += sub.total; cycle = cycle || sub.cycle; capped = capped || sub.capped;
+      }
+      if (total > 20) capped = true;
+    } else if (/^(?:[+?~-])?(a(?::|\/|$)|mx(?::|\/|$)|exists:|ptr(?::|$))/i.test(tok)) {
+      total += 1; direct += 1;
+    }
+  }
+  return { total, direct, cycle, capped };
+}
+
+// A domain exists if DNS answers for it at all. Returns false only when every
+// lookup succeeded and came back empty (NXDOMAIN / no records of any kind);
+// lookup failures return true so we never falsely declare a domain dead.
+async function domainExists(domain, knownAnswers) {
+  if (knownAnswers && knownAnswers.some(a => a && a.length)) return true;
+  const rs = await Promise.all([doh(domain, 'A'), doh(domain, 'AAAA'), doh(domain, 'NS'), doh(domain, 'TXT'), doh(domain, 'MX')]);
+  if (rs.some(r => r.ok && r.answers && r.answers.length)) return true;
+  if (rs.some(r => !r.ok)) return true;
+  return false;
+}
+
+async function evalSpf(answers, domain) {
   const findings = [];
   let points = 100;
   const rec = (answers || []).filter(a => a.t === 16 && /^v=spf1/i.test(a.d))[0];
@@ -104,14 +146,16 @@ function evalSpf(answers, domain) {
     findings.push(f('warn', 'Non-enforcing default policy', '?all or +all does not protect the domain from unauthorized senders.'));
     points -= 25;
   }
-  const lookups = tokens.filter(t => /^(?:[+?~-])?(include:|a(?::|\/|$)|mx(?::|\/|$)|exists:|redirect=)/i.test(t));
-  if (lookups.length <= 7) {
-    findings.push(f('ok', 'DNS lookup count is safe', lookups.length + ' direct lookups declared; the limit is 10 including nested includes.'));
-  } else if (lookups.length <= 10) {
-    findings.push(f('warn', 'Close to the SPF lookup limit', lookups.length + ' direct lookups declared — nested includes may push it over 10.'));
-    points -= 18;
+  const counted = await countSpfLookups(txt, domain, new Set([domain.toLowerCase()]), 0);
+  const total = counted.total;
+  const detail = total + ' total DNS lookups including nested includes (' + counted.direct + ' direct in this record); the SPF limit is 10.' + (counted.cycle ? ' A circular include was found and not followed twice.' : '') + (counted.capped ? ' Counting stopped early past 20 lookups.' : '');
+  if (total <= 7) {
+    findings.push(f('ok', 'DNS lookup count is safe', detail));
+  } else if (total <= 10) {
+    findings.push(f('warn', 'Close to the SPF lookup limit', detail + ' One more sending tool can push this over the limit and break SPF.'));
+    points -= 12;
   } else {
-    findings.push(f('bad', 'Over the SPF lookup limit', lookups.length + ' direct lookups already exceed the limit of 10.'));
+    findings.push(f('bad', 'Over the SPF lookup limit', detail + ' Receivers can return a permanent SPF error (permerror) and ignore the record.'));
     points -= 45;
   }
   if (tokens.some(t => /^ptr(?::|$)/i.test(t))) {
@@ -142,7 +186,14 @@ function evalDmarc(answers, domain) {
     findings.push(f('bad', 'Policy is missing or invalid', 'Add p=none, p=quarantine or p=reject.'));
     points -= 35;
   }
-  if (tags.rua) findings.push(f('ok', 'Aggregate reports configured', 'DMARC reports are requested at the rua destination.'));
+  if (tags.rua) {
+    findings.push(f('ok', 'Aggregate reports configured', 'DMARC reports are requested at the rua destination.'));
+    const ruaDomains = String(tags.rua).split(',').map(x => { const m = x.trim().match(/@([a-z0-9.-]+\.[a-z]{2,})/i); return m ? m[1].toLowerCase() : null; }).filter(Boolean);
+    const external = ruaDomains.filter(d => d !== domain && !d.endsWith('.' + domain));
+    if (external.length) {
+      findings.push(f('warn', 'Reports go to an external domain', 'rua points at ' + external.join(', ') + ', a different domain. That domain must publish an authorization record (' + domain + '._report._dmarc.' + external[0] + ') or receivers will not send the reports — check it exists, or reports may silently never arrive.'));
+    }
+  }
   else {
     findings.push(f('warn', 'No aggregate report inbox', 'Add rua=mailto:... to see who sends as your domain.'));
     points -= 10;
@@ -257,10 +308,6 @@ async function ipsForDomain(domain, mxHosts) {
     if (ip && !ips.includes(ip)) ips.push(ip);
     if (ips.length >= 5) break;
   }
-  if (!ips.length) {
-    const ip = await resolveIPv4(domain);
-    if (ip) ips.push(ip);
-  }
   return ips;
 }
 
@@ -282,12 +329,16 @@ async function checkIpBlacklists(ip) {
 
 async function evalBlacklist(domain, mxHosts) {
   const findings = [];
+  if (!mxHosts || !mxHosts.length) {
+    findings.push(f('warn', 'Not applicable — no mail server', domain + ' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain\'s mail.'));
+    return { points: null, findings, ips: [] };
+  }
   const ips = await ipsForDomain(domain, mxHosts);
   if (!ips.length) {
     findings.push(f('warn', 'No IP address found to check', 'Neither the domain nor its mail servers have a public IPv4 address to test against the lists.'));
     return { points: null, findings, ips };
   }
-  findings.push(f('ok', 'Checking ' + ips.length + ' IP' + (ips.length > 1 ? 's' : ''), ips.join(', ') + ' — resolved from the domain and its mail servers.'));
+  findings.push(f('ok', 'Checking ' + ips.length + ' IP' + (ips.length > 1 ? 's' : ''), ips.join(', ') + ' — resolved from the mail servers (MX hosts).'));
   let anyChecked = false;
   let anyListed = false;
   for (const ip of ips) {
@@ -374,6 +425,13 @@ async function evalMxHealth(domain, mxAnswers) {
 /* ---------------- Bounce analysis (knowledge base: the bounce-codes guide) ---------------- */
 
 const BOUNCE_KB = [
+  {
+    match: (s, e, t) => /receiving mail at a rate|rate.?limit|throttl|too many (messages|connections|recipients|emails)|slow down|exceeded.*(rate|quota).*(send|mail)/i.test(t) && (/^4/.test(s) || /^4/.test(e) || !s),
+    type: 'soft', title: 'Rate-limited — sending too fast',
+    meaning: 'The receiving server is throttling you: mail is arriving faster than it will accept from your domain or IP right now.',
+    cause: 'Sending rate — volume or speed from your side, common with a new domain, a sudden ramp, or one big blast.',
+    fix: 'Slow down your sending rate: spread the same volume over more hours, lower per-domain concurrency, and retry later instead of immediately. Ramp volume gradually over days (warmup), and if one provider keeps throttling, pause that provider for 24 hours before resuming smaller.',
+  },
   {
     match: (s, e, t) => e === '5.1.1' || /user unknown|unknown user|no such user|no such recipient|invalid recipient|recipient.*not found|mailbox (does ?n[o']t|does not) exist|addressee unknown/i.test(t),
     type: 'hard', title: 'The mailbox does not exist',
@@ -537,6 +595,7 @@ function analyzeHeaders(raw) {
   let pass = 0;
   let anyResult = false;
   const aligned = {};
+  const results = {};
   ['spf', 'dkim', 'dmarc'].forEach(name => {
     const mm = source.match(new RegExp('\\b' + name + '=(pass|fail|softfail|neutral|none|temperror|permerror|policy)', 'i'));
     if (!mm) {
@@ -545,6 +604,7 @@ function analyzeHeaders(raw) {
     }
     anyResult = true;
     const result = mm[1].toLowerCase();
+    results[name] = result;
     const seg = authSegment(source, name);
     let extra = '';
     if (name === 'spf') {
@@ -587,15 +647,28 @@ function analyzeHeaders(raw) {
   if (hops) pathFindings.push(f('ok', hops + ' Received hop' + (hops > 1 ? 's' : '') + ' in the chain', 'Each Received line is one server that handled the message on its way to the inbox.'));
   if (/^DKIM-Signature:/im.test(text)) pathFindings.push(f('ok', 'DKIM-Signature header present', 'The message was signed; the Authentication-Results verdict above says whether the signature verified.'));
 
-  const points = anyResult ? Math.round(pass / 3 * 100) : 0;
-  const verdict = !anyResult
+  const dmarcFail = results.dmarc && results.dmarc !== 'pass';
+  const alignMismatch = (rpDomain && fromDomain && rpDomain !== fromDomain) ||
+    (aligned.spf && fromDomain && aligned.spf !== fromDomain && !aligned.spf.endsWith('.' + fromDomain)) ||
+    (aligned.dkim && fromDomain && aligned.dkim !== fromDomain && !aligned.dkim.endsWith('.' + fromDomain));
+  const danger = !!(dmarcFail && (alignMismatch || results.spf !== 'pass' || results.dkim !== 'pass'));
+  if (danger) {
+    authFindings.unshift(f('bad', 'This looks like impersonation / spoofing',
+      'DMARC failed for ' + (fromDomain || 'the From domain') + ' and the sending path does not line up with that domain. Do not trust this message — do not click links, open attachments, pay, or reply with personal details. Verify through the real website or app instead.'));
+  }
+  let points = anyResult ? Math.round(pass / 3 * 100) : 0;
+  if (danger) points = Math.min(points, 15);
+  else if (dmarcFail) points = Math.min(points, 33);
+  const verdict = danger
+    ? 'Danger: this looks like impersonation / spoofing. DMARC failed and authentication does not line up with the From domain — do not trust, do not click or pay.'
+    : !anyResult
     ? 'No Authentication-Results header found — paste the full raw headers (in Gmail: open the message, three dots, "Show original") and try again.'
     : pass === 3
       ? 'This message passed authentication cleanly — SPF, DKIM and DMARC all passed.'
       : pass === 0
         ? 'No passing verdicts found — treat this message (or this sending setup) with suspicion until the failures are explained.'
         : 'Some checks need attention — the failures above are what to investigate first.';
-  return { points, anyResult, authFindings, pathFindings, verdict };
+  return { points, anyResult, authFindings, pathFindings, verdict, danger };
 }
 
 /* ---------------- DMARC core (shared with the web page) ---------------- */
@@ -1158,7 +1231,7 @@ const TOOLS = [
   ANALYZE_DMARC_REPORT_TOOL,
 ];
 
-async function callTool(name, args) {
+async function callToolInner(name, args) {
   if (name === 'analyze_dmarc_report') return analyzeDmarcReportTool(args);
 
   if (name === 'analyze_bounce') {
@@ -1210,14 +1283,20 @@ async function callTool(name, args) {
       targets.push({ ip: ipArg, note: 'the IP you provided' });
     }
     if (domArg) {
+      if (!(await domainExists(domArg))) {
+        return 'This domain does not exist — no DNS records of any kind were found for ' + domArg + '. Check the spelling. No score is given for a domain that does not exist.';
+      }
       const mxRes = await doh(domArg, 'MX');
       const hosts = mxRes.ok ? parseMx(mxRes.answers) : [];
       const ips = await ipsForDomain(domArg, hosts);
       ips.forEach(ip => {
         if (!targets.some(t => t.ip === ip)) targets.push({ ip, note: 'an IP ' + domArg + ' sends or receives mail on' });
       });
+      if (!hosts.length && !targets.length) {
+        return 'Blacklist check for ' + domArg + '\nNot applicable — no mail server: this domain publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked.';
+      }
       if (!ips.length && !targets.length) {
-        return 'Blacklist check for ' + domArg + '\nNo public IPv4 address was found for this domain or its mail servers, so there is nothing to check against the lists.';
+        return 'Blacklist check for ' + domArg + '\nNo public IPv4 address was found for its mail servers, so there is nothing to check against the lists.';
       }
     }
     if (!targets.length) throw new Error('Provide a valid domain, e.g. example.com, and/or an ip to check.');
@@ -1253,11 +1332,14 @@ async function callTool(name, args) {
   const rawDomain = args && args.domain;
   const domain = cleanDomain(rawDomain);
   if (!domain) throw new Error('Provide a valid domain, e.g. example.com (no http://, no paths).');
+  if (!(await domainExists(domain))) {
+    return 'This domain does not exist — no DNS records of any kind were found for ' + domain + '. Check the spelling. No score is given for a domain that does not exist.';
+  }
 
   if (name === 'check_spf') {
     const res = await doh(domain, 'TXT');
     if (!res.ok) throw new Error('Live DNS lookup failed — try again in a moment.');
-    const r = evalSpf(res.answers, domain);
+    const r = await evalSpf(res.answers, domain);
     let out = 'SPF check for ' + domain + '\n' + renderSection('SPF', r);
     if (r.record) out += '\nRecord: ' + r.record;
     return out;
@@ -1294,19 +1376,21 @@ async function callTool(name, args) {
     if (!spfRes.ok && !dmarcRes.ok && !mxRes.ok) {
       throw new Error('Live DNS lookup failed — try again in a moment.');
     }
-    const spf = evalSpf(spfRes.ok ? spfRes.answers : null, domain);
+    const spf = await evalSpf(spfRes.ok ? spfRes.answers : null, domain);
     const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
     const mx = evalMx(mxRes.ok ? mxRes.answers : null);
     const found = dkimHits.filter(h => h.ok && h.record);
     let dkimSection;
     if (!found.length) {
-      dkimSection = 'DKIM: 50/100 — needs review\n  [WARN] No DKIM record found for common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. If the domain signs mail, use check_dkim with the exact selector.';
+      dkimSection = 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimSection = renderSection('DKIM (' + found[0].label + ')', r);
       if (found.length > 1) dkimSection += '\n  [OK] ' + found.length + ' selectors publish keys — ' + found.map(x => x.label).join(', ');
     }
-    const overall = Math.round((spf.points + dmarc.points + mx.points) / 3);
+    const authParts = [{ w: 30, p: spf.points }, { w: 25, p: dmarc.points }, { w: 10, p: mx.points }];
+    if (found.length) authParts.push({ w: 25, p: evalDkimRecord(found[0].record, found[0].label).points });
+    const overall = Math.round(authParts.reduce((a, s) => a + s.p * s.w, 0) / authParts.reduce((a, s) => a + s.w, 0));
     return [
       'Email authentication check for ' + domain + ' (by OutboundAuth — https://outboundauth.com)',
       '',
@@ -1339,7 +1423,7 @@ async function callTool(name, args) {
     if (!spfRes.ok && !dmarcRes.ok && !mxRes.ok) {
       throw new Error('Live DNS lookup failed — try again in a moment.');
     }
-    const spf = evalSpf(spfRes.ok ? spfRes.answers : null, domain);
+    const spf = await evalSpf(spfRes.ok ? spfRes.answers : null, domain);
     const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
     const mxHosts = parseMx(mxRes.ok ? mxRes.answers : null);
     const mxSection = evalMx(mxRes.ok ? mxRes.answers : null);
@@ -1347,8 +1431,8 @@ async function callTool(name, args) {
     let dkimPoints;
     let dkimSection;
     if (!found.length) {
-      dkimPoints = 50;
-      dkimSection = 'DKIM: 50/100 — needs review\n  [WARN] No DKIM record found for common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. If the domain signs mail, use check_dkim with the exact selector.';
+      dkimPoints = null;
+      dkimSection = 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimPoints = r.points;
@@ -1361,8 +1445,9 @@ async function callTool(name, args) {
       : renderSection('Blacklists', bl);
     // Same weights as the website's domain health report: SPF 30, DKIM 25, DMARC 25, MX 10, blacklists 10.
     const parts = [
-      { w: 30, p: spf.points }, { w: 25, p: dkimPoints }, { w: 25, p: dmarc.points }, { w: 10, p: mxSection.points },
+      { w: 30, p: spf.points }, { w: 25, p: dmarc.points }, { w: 10, p: mxSection.points },
     ];
+    if (dkimPoints !== null && dkimPoints !== undefined) parts.push({ w: 25, p: dkimPoints });
     if (bl.points !== null && bl.points !== undefined) parts.push({ w: 10, p: bl.points });
     const totalW = parts.reduce((a, s) => a + s.w, 0);
     const overall = Math.round(parts.reduce((a, s) => a + s.p * s.w, 0) / totalW);
@@ -1370,7 +1455,7 @@ async function callTool(name, args) {
     [['SPF', spf.findings], ['DMARC', dmarc.findings], ['MX', mxSection.findings], ['Blacklists', bl.findings]].forEach(([label, fs]) => {
       fs.forEach(x => { if (x.level !== 'ok') problems.push({ label, level: x.level, title: x.title }); });
     });
-    if (!found.length) problems.push({ label: 'DKIM', level: 'warn', title: 'No DKIM record found for common selectors' });
+    if (!found.length) problems.push({ label: 'DKIM', level: 'warn', title: 'DKIM not verified — selector unknown (left out of the score)' });
     problems.sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1));
     const lines = [
       'Domain health report for ' + domain + ' (by OutboundAuth — https://outboundauth.com)',
@@ -1401,6 +1486,14 @@ async function callTool(name, args) {
   }
 
   throw new Error('Unknown tool: ' + name);
+}
+
+async function callTool(name, args) {
+  const out = await callToolInner(name, args);
+  if (typeof out === 'string' && !out.includes('Full visual report & monitoring at outboundauth.com')) {
+    return out + '\n\nFull visual report & monitoring at outboundauth.com';
+  }
+  return out;
 }
 
 /* ---------------- MCP Streamable HTTP transport (stateless) ---------------- */

@@ -43,7 +43,9 @@ function messageText(message) {
 function summarize(domain, r) {
   const lines = [];
   lines.push(`Email authentication check for ${domain}`);
-  if (typeof r.overall === 'number') lines.push(`Overall score: ${r.overall}/100`);
+  if (r.exists === false) lines.push('This domain does not exist — no DNS records of any kind were found. Check the spelling. No score is given.');
+  else if (typeof r.overall === 'number') lines.push(`Overall score: ${r.overall}/100`);
+  if (r.verdict && r.exists !== false) lines.push(r.verdict);
   const sections = [
     ['SPF', r.spf],
     ['DKIM', r.dkim],
@@ -67,7 +69,8 @@ function summarize(domain, r) {
       `${label}: ${v && (typeof v === 'string' ? v.length > 0 : v.found || v.present || v.record) ? 'present' : 'not found'}`;
     lines.push(fmt('BIMI', ex.bimi) + ' · ' + fmt('MTA-STS', ex.mtaSts || ex.mta_sts) + ' · ' + fmt('TLS-RPT', ex.tlsRpt || ex.tls_rpt));
   }
-  lines.push('Full plain-English report: https://outboundauth.com (free checker). Setup help: https://outboundauth.com/#services');
+  lines.push('Full visual report & monitoring at outboundauth.com');
+  lines.push('Setup help: https://outboundauth.com/#services');
   return lines.join('\n');
 }
 
