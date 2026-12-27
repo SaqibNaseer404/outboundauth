@@ -219,6 +219,8 @@ gtag('config','G-PLRGVLMB8S');
                 <div class="vs-meta" id="bMeta">–</div>
               </div>
             </div>
+            <div class="service-note" id="firstMonthBox" style="margin:14px 0"><strong>Cash needed in month one:</strong> <span id="firstMonth">–</span><br /><span class="hint">Domains are billed for the full year upfront, plus the first month of everything else (and the one-time build fee on the private route, if you entered one). Monthly totals spread domain cost over 12 months — month-one cash is higher.</span></div>
+            <p class="note"><strong>Planning estimate, not a safe sending limit.</strong> The 140 sends/IP/day default is a cost-planning assumption, not a universal safe limit — safe volume depends on reputation, list quality and receiver response. The $2 extra-IP default needs a real provider quote: IP prices and availability vary a lot. Private-route totals exclude your labour: monitoring, warmup care, IP reputation work and replacing burned domains are real ongoing work, not priced in.</p>
             <p class="note">Both routes include domains and your sending tool, and need the same inboxes and domains. The private route also needs a one-time build — mail server, DNS for every domain, inbox creation. Enter a build fee above to see payback. Private route also needs your time: monitoring, warmup care and replacing burned domains are not priced in.</p>
             <div class="copy-row">
               <button class="btn ghost" type="button" id="copyPlan">Copy my plan</button>
@@ -334,6 +336,7 @@ gtag('config','G-PLRGVLMB8S');
   }
   function dailyRaw(){var v=parseFloat($("daily").value);return isFinite(v)&&v>0?clamp(v,0,10000000):0;}
   function fallbackFor(k){
+    if(k==="daily")return 0;
     if(k==="perInbox"||k==="perDomain"||k==="reply"||k==="pos"||k==="days"||k==="spare")
       return profileFor(dailyRaw())[k];
     return DEFAULTS[k];
@@ -360,7 +363,7 @@ gtag('config','G-PLRGVLMB8S');
   function compute(i){
     if(i.daily<=0)return {inboxes:0,domains:0,ips:0,repliesDay:0,posDay:0,monthlySends:0,
       costA:0,costB:0,kA:0,kB:0,pA:0,pB:0,ipExtra:0,ipMonthly:0,domainMonthly:0,
-      subnets:0,dnsRecords:0,upfront:0,saving:0,breakEven:0,posMonth:0};
+      subnets:0,dnsRecords:0,upfront:0,upfrontHosted:0,saving:0,breakEven:0,posMonth:0};
     var inboxes=i.daily<=i.perInbox?1:Math.ceil(Math.ceil(i.daily/i.perInbox)*(1+i.spare/100)-1e-9); // minimum real setup: 1 inbox
     var domains=Math.ceil(inboxes/i.perDomain);
     var ips=Math.max(1,Math.ceil(i.daily/i.sendsPerIp));
@@ -380,6 +383,7 @@ gtag('config','G-PLRGVLMB8S');
       ipExtra:ipExtra,ipMonthly:ipMonthly,domainMonthly:domainMonthly,
       subnets:Math.ceil(ips/i.ipsPerSubnet),dnsRecords:domains*5+ips,
       upfront:i.serverCost+ipMonthly+domains*i.domainCost+i.toolCost+i.buildFee,
+      upfrontHosted:inboxes*i.inboxCost+domains*i.domainCost+i.toolCost,
       posMonth:posMonth,saving:saving,breakEven:(i.buildFee>0&&saving>0)?i.buildFee/saving:0};
   }
   function flagsFor(i,r){
@@ -465,6 +469,7 @@ gtag('config','G-PLRGVLMB8S');
     $("pbSubnets").textContent=fmtInt(r.subnets);
     $("pbDns").textContent=fmtInt(r.dnsRecords);
     $("pbUpfront").textContent=fmtMoney(r.upfront);
+    $("firstMonth").textContent=i.daily<=0?"$0 — no sending planned":"Hosted route "+fmtMoney(r.upfrontHosted)+" · Private route "+fmtMoney(r.upfront)+(i.buildFee>0?" (includes "+fmtMoney(i.buildFee)+" build fee)":" (no build fee entered)");
     $("pbBreak").textContent=i.daily<=0?"—":(i.buildFee>0?(r.saving>0?r.breakEven.toFixed(1)+" months":"Never — hosted is cheaper"):"Enter a build fee");
     var ramp=[["Weeks 1–2",0],["Week 3 · 25%",.25],["Week 4 · 50%",.5],["Week 5 · 75%",.75],["Week 6 · 100%",1]];
     var rb=$("ramp");rb.innerHTML="";
@@ -538,9 +543,10 @@ gtag('config','G-PLRGVLMB8S');
       "Dedicated IPs (private route): "+fmtInt(r.ips),
       "Hosted inboxes route: "+fmtMoney(r.costA)+"/month",
       "Private server route: "+fmtMoney(r.costB)+"/month",
+      "Cash needed in month one: hosted "+fmtMoney(r.upfrontHosted)+", private "+fmtMoney(r.upfront)+" (domains billed yearly upfront"+(i.buildFee>0?", build fee included":"")+")",
       "Cheaper route: "+cheaper,
       "Assumptions: "+i.perInbox+" sends/inbox/day, "+i.perDomain+" inboxes/domain, "+i.spare+"% spare, "+i.reply+"% reply rate, "+i.pos+"% positive share, "+i.days+" sending days/month, hosted inbox "+fmtMoney2(i.inboxCost)+"/month, domain "+fmtMoney2(i.domainCost)+"/year, server "+fmtMoney(i.serverCost)+"/month, extra IP "+fmtMoney2(i.ipCost)+"/month, "+i.sendsPerIp+" sends/IP/day, tool "+fmtMoney(i.toolCost)+"/month.",
-      "Planning estimates only — cost is not inbox placement.",
+      "Planning estimates only — cost is not inbox placement. Sends/IP is a cost assumption, not a safe limit; IP prices need a provider quote; private route excludes labour, warmup and burned-domain replacement.",
       "Work out your own numbers: https://outboundauth.com/cold-email-calculator"
     ].join("\n");
   }
