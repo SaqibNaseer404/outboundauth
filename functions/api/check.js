@@ -311,7 +311,17 @@ function evalMx(answers, classification) {
   }
   findings.push(f('ok', hosts.length + ' mail server' + (hosts.length > 1 ? 's' : '') + ' found',
     hosts.map(h => h.host + ' (priority ' + h.pri + ')').join(', ')));
-  return { points: 100, findings };
+  let points = 100;
+  const pris = hosts.map(h => h.pri);
+  if (new Set(pris).size !== pris.length) {
+    findings.push(f('warn', 'Duplicate MX priorities', 'Two or more servers share a priority — valid, but distinct priorities make the failover order clearer.'));
+    points -= 5;
+  }
+  if (hosts.length === 1) {
+    findings.push(f('warn', 'Only one mail server', 'If it goes down, incoming mail queues or bounces — a second MX record adds resilience.'));
+    points -= 5;
+  }
+  return { points, findings };
 }
 
 /* ---------------- MX parsing + blacklist helpers (copied from functions/mcp.js) ---------------- */
@@ -387,7 +397,7 @@ async function evalBlacklist(domain, mxHosts) {
       r.listed.forEach(l => findings.push(f('bad', ip + ' is listed on ' + (RBL_NAMES[l.zone] || l.zone),
         l.zone + ' returned ' + l.codes.join(', ') + '. A listing drags mail into spam until it is removed — fix the cause first, then request delisting from the list operator.')));
     } else if (r.checked.length) {
-      findings.push(f('ok', ip + ' is clean', 'Not listed on ' + r.checked.map(z => RBL_NAMES[z] || z).join(', ') + '.'));
+      findings.push(f('ok', ip + ' is clean', 'Not listed on any of the 7 lists checked: ' + HEALTH_RBLS.map(z => RBL_NAMES[z] || z).join(', ') + '.' + (r.checked.length < 7 ? ' (' + r.checked.length + ' of 7 lists responded this run; the rest did not answer and are not counted as clean evidence.)' : '')));
     }
   }
   if (!anyChecked) {
@@ -701,7 +711,7 @@ function dkimSection(found, customSelector) {
         selectors_checked: [customSelector, ...COMMON_DKIM_SELECTORS.filter(x => x !== customSelector)],
         found: [],
         findings: [f('warn', 'DKIM not found at selector "' + customSelector + '"',
-          'Nothing is published at ' + customSelector + '._domainkey for this domain. That is "not found" for the selector you named — different from "not verified", where no selector was named and only common ones were probed. Confirm the selector with your provider (Google Workspace usually "google", Microsoft 365 "selector1"/"selector2"). DKIM is left out of the score.')],
+          'Nothing is published at ' + customSelector + '._domainkey for this domain. That is "not found" for the selector you named — different from "not verified", where no selector was named and only common ones were probed. This does not prove the domain has no DKIM — it may sign with a different selector. Check the selector from a real message header (the s= tag in DKIM-Signature) or confirm it with your provider (Google Workspace usually "google", Microsoft 365 "selector1"/"selector2"). DKIM is left out of the score.')],
       };
     }
     return {
@@ -791,11 +801,23 @@ async function buildFullReport(domain, customSelector) {
   if (!dkimFound.length && classification.type !== 'non-email') problems.push({ area: 'DKIM', level: 'warn', title: customSelector ? 'DKIM not found at selector "' + customSelector + '" (left out of the score)' : 'DKIM not verified — selector unknown (left out of the score)' });
   problems.sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1));
 
+  const nonEmail = classification.type === 'non-email';
+  const dkimVerified = dkim.score !== null && dkim.score !== undefined;
+  const verification = {
+    spf: spf.record ? 'verified' : 'not found',
+    dkim: nonEmail ? 'not applicable by design' : dkimVerified ? 'verified' : 'not tested',
+    dmarc: dmarc.record ? 'verified' : 'not found',
+    summary: nonEmail
+      ? 'SPF and DMARC verified — DKIM/MX not applicable by design (non-email domain)'
+      : ((spf.record ? 1 : 0) + (dkimVerified ? 1 : 0) + (dmarc.record ? 1 : 0)) + '/3 verified' + (dkimVerified ? '' : ' — DKIM not tested'),
+  };
   return {
     domain,
     domain_type: classification,
     overall,
+    verification,
     verdict: (dkim.score !== null && dkim.score !== undefined && dkim.score < 60) ? 'mostly healthy — but DKIM is failing, fix it first'
+      : overall >= 85 && !dkimVerified && !nonEmail ? 'healthy on tested checks — DKIM not tested'
       : overall >= 85 ? 'healthy — keep monitoring for quiet changes'
       : overall >= 60 ? 'usable, with gaps to close'
       : 'needs attention before sending at volume',
