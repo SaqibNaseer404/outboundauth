@@ -856,14 +856,16 @@ gtag('config','G-PLRGVLMB8S');
           var hits=results.filter(function(x){return!!x;}),f=[];
           if(!hits.length){if(customSelector){f.push(finding('warn','DKIM not found at selector "'+customSelector+'"','Nothing published at '+customSelector+'._domainkey.'+domain+'. Confirm the selector with your provider (Google: google, Microsoft 365: selector1/selector2). Left out of the score.'));}else{f.push(finding('warn','DKIM not verified — selector unknown','No key found on '+HEALTH_SELECTORS.length+' common selectors (google, selector1, default…), so DKIM is left out of the score instead of guessed. If you sign mail, enter your selector above or confirm it with your provider.'));}return{points:null,findings:f};}
           var tags=parseTags(hits[0].record);
-          if(!tags.p){f.push(finding('bad','DKIM key is missing or revoked','The p= tag is empty at '+hits[0].selector+'._domainkey.'));return{points:30,findings:f};}
+          if(!tags.p){f.push(finding('bad','DKIM key is missing or revoked','The p= tag is empty at '+hits[0].selector+'._domainkey.'));return{points:55,findings:f};}
           f.push(finding('ok','DKIM record found','Selector "'+hits[0].selector+'" publishes a public key ('+tags.p.length+' characters).'));
           if(hits.length>1)f.push(finding('ok',hits.length+' selectors publish keys',hits.map(function(x){return x.selector;}).join(', ')));
           return{points:100,findings:f};
         });
       }
-      function classifyDomain(spfTxt,dmarcTxt,hosts){
+      function classifyDomain(spfTxt,dmarcTxt,hosts,nullMx){
         var noSend=/^v=spf1\s+-all$/i.test(String(spfTxt||'').trim()),sends=!!spfTxt&&!noSend,reject=/\bp\s*=\s*reject\b/i.test(String(dmarcTxt||''));
+        if(nullMx&&noSend)return{type:'non-email',label:'Does not accept email (Null MX)',detail:'Null MX (MX 0 .) declares this domain accepts no email, and SPF says it sends none either, so MX and blacklists are not applicable and are left out of the score.'};
+        if(nullMx)return{type:'sending-only',label:'Does not accept email (Null MX)',detail:'Null MX (MX 0 .) declares this domain accepts no email. It is not a mail server, so MX is left out of the score.'};
         if(!hosts.length&&noSend&&reject)return{type:'non-email',label:'Non-email domain by design',detail:'SPF v=spf1 -all, DMARC p=reject and no MX: deliberately neither sends nor receives email, so MX, DKIM and blacklists are not applicable and are left out of the score.'};
         if(hosts.length&&sends)return{type:'sending-and-receiving',label:'Sending and receiving domain',detail:'MX receives mail and SPF authorises senders.'};
         if(hosts.length&&noSend)return{type:'receiving-only',label:'Receiving-only domain',detail:'MX receives mail; SPF says the domain sends nothing.'};
@@ -872,9 +874,10 @@ gtag('config','G-PLRGVLMB8S');
       }
       function healthMx(answers,classification){
         var f=[],hosts=[];
-        (answers||[]).forEach(function(a){if(a.t!==15)return;var m=a.d.match(/^\s*(\d+)\s+(\S+)\.?$/);if(m)hosts.push({pri:Number(m[1]),host:m[2].replace(/\.$/,'')});});
+        var nullMx=(answers||[]).some(function(a){return a.t===15&&/^\s*0\s+\.?\s*$/.test(a.d);});
+        (answers||[]).forEach(function(a){if(a.t!==15)return;var m=a.d.match(/^\s*(\d+)\s+(\S+)\.?$/);if(m&&m[2]!=='.')hosts.push({pri:Number(m[1]),host:m[2].replace(/\.$/,'')});});
         hosts.sort(function(a,b){return a.pri-b.pri;});
-        if(!hosts.length){if(classification&&classification.type==='non-email'){f.push(finding('ok','Non-email domain by design — MX not applicable',classification.detail));return{points:null,findings:f,hosts:hosts};}f.push(finding('warn','No MX records found','This domain cannot receive email. Sending is still possible without MX records.'+(classification?' Classification: '+classification.label+'.':'')));return{points:70,findings:f,hosts:hosts};}
+        if(!hosts.length){if(nullMx){f.push(finding('ok','Null MX — domain does not accept email','MX 0 . (RFC 7505) declares this domain accepts no email. It is not a mail server, so MX is not scored.'));return{points:null,findings:f,hosts:hosts};}if(classification&&classification.type==='non-email'){f.push(finding('ok','Non-email domain by design — MX not applicable',classification.detail));return{points:null,findings:f,hosts:hosts};}f.push(finding('warn','No MX records found','This domain cannot receive email. Sending is still possible without MX records.'+(classification?' Classification: '+classification.label+'.':'')));return{points:70,findings:f,hosts:hosts};}
         f.push(finding('ok',hosts.length+' mail server'+(hosts.length>1?'s':'')+' found',hosts.map(function(h){return h.host+' (priority '+h.pri+')';}).join(', ')));
         return{points:100,findings:f,hosts:hosts};
       }
@@ -898,10 +901,10 @@ gtag('config','G-PLRGVLMB8S');
           }).then(function(r){r.findings.unshift(finding('ok','Sending IP identified',note));return r;});
         }
         function noIp(msg){return{points:null,findings:[finding('warn','No IP address found to check',msg)]};}
-        if(!hosts||!hosts.length)return Promise.resolve({points:null,findings:[finding('warn','Blacklists not applicable — no mail server',domain+' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked. Checked at '+new Date().toISOString()+' UTC; lists that would be checked (7): '+HEALTH_RBLS.join(', ')+'.')]});
+        if(!hosts||!hosts.length)return Promise.resolve({points:null,findings:[finding('warn','Blacklists not applicable — no mail server',domain+' has no mail server (no MX, or Null MX), so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked. Checked at '+new Date().toISOString()+' UTC; lists that would be checked (7): '+HEALTH_RBLS.join(', ')+'.')]});
         return doh(hosts[0].host,'A').then(function(res2){
           var ip2=res2&&res2.ok?(res2.answers||[]).filter(function(a){return a.t===1&&/^\d+\.\d+\.\d+\.\d+$/.test(a.d);})[0]:null;
-          return ip2?checkIp(ip2.d,'Checking the reputation of '+ip2.d+' (mail server for '+domain+').'):noIp('Its mail server has no public IPv4 address.');
+          return ip2?checkIp(ip2.d,'Checking the reputation of '+ip2.d+' (mail server for '+domain+').'):noIp('Its mail server has no public IPv4 address. Coverage is IPv4 only — IPv6 addresses are not checked.');
         });
       }
       function runHealthCheck(rawDomain){
@@ -918,7 +921,7 @@ gtag('config','G-PLRGVLMB8S');
           var dmarc=healthDmarc(r[1].ok?r[1].answers:null,domain);
           var spfRec=(r[0].ok?r[0].answers:[]||[]).filter(function(a){return a.t===16&&/^v=spf1/i.test(a.d);})[0];
           var mxHostsTmp=[];(r[2].ok?r[2].answers:[]||[]).forEach(function(a){if(a.t===15)mxHostsTmp.push(a);});
-          var classification=classifyDomain(spfRec?spfRec.d:null,dmarc.record,mxHostsTmp);
+          var nullMxTmp=mxHostsTmp.some(function(a){return /^\s*0\s+\.?\s*$/.test(a.d);});mxHostsTmp=mxHostsTmp.filter(function(a){return !/^\s*0\s+\.?\s*$/.test(a.d);});var classification=classifyDomain(spfRec?spfRec.d:null,dmarc.record,mxHostsTmp,nullMxTmp);
           var mx=healthMx(r[2].ok?r[2].answers:null,classification);
           var dkim=r[3];
           return Promise.resolve(healthSpf(r[0].ok?r[0].answers:null,domain)).then(function(spf){
@@ -934,13 +937,13 @@ gtag('config','G-PLRGVLMB8S');
             var score=weight?Math.round(total/weight):0;
             var level=score>=85?'ok':score>=60?'warn':'bad';
             var issues=all.filter(function(x){return x.indexOf('finding bad')>-1;}).length;
-            var title=score>=85?'Domain looks healthy':score>=60?'A few things to fix':'Needs attention';
+            var title=(dkim.points!==null&&dkim.points!==undefined&&dkim.points<60)?'Mostly healthy — but DKIM is failing, fix it first':score>=85?'Domain looks healthy':score>=60?'A few things to fix':'Needs attention';
             var link='https://outboundauth.com/?domain='+encodeURIComponent(domain);
             var extras='<div class="mini-grid"><div class="mini-stat"><strong>'+score+'</strong><span>health score</span></div><div class="mini-stat"><strong>'+pass+'/'+counted+'</strong><span>checks passing</span></div><div class="mini-stat"><strong>'+issues+'</strong><span>issues found</span></div></div>'
               +'<div class="health-ctas"><button class="btn" data-copy="'+esc(link)+'">Copy report link</button>'
               +(level==='ok'?'':'<a class="btn primary" href="https://wa.me/923035544889?text='+encodeURIComponent('Hi Saqib, I ran the domain health report for '+domain+' and found '+issues+' issue(s). Can you fix them?')+'" target="_blank" rel="noopener">Get my DNS fixed →</a>')
               +'</div>';
-            all.unshift(finding('ok','Domain type: '+classification.label,classification.detail));
+            all.sort(function(a,b){var ra=a.indexOf('finding bad')>-1?0:a.indexOf('finding warn')>-1?1:2,rb=b.indexOf('finding bad')>-1?0:b.indexOf('finding warn')>-1?1:2;return ra-rb;});all.unshift(finding('ok','Domain type: '+classification.label,classification.detail));
             renderResult('health-result',String(score),level,title,'Live DNS check of '+domain+' — '+classification.label+'. SPF, DKIM, DMARC, mail servers and blacklist status.',all,extras);
             try{if(window.gtag)gtag('event','health_check_run',{score:score,issues:issues});}catch(e){}
           });

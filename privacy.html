@@ -52,9 +52,21 @@ gtag('config','G-PLRGVLMB8S');
       <article class="article">
         <div class="kicker">Legal</div>
         <h1>Privacy Policy</h1>
-        <p class="lede">Last updated: November 30, 2026. OutboundAuth is a free toolkit run by Saqib Naseer Khan. This policy explains what data is handled when you use it.</p>
+        <p class="lede">Last updated: December 27, 2026. OutboundAuth is a free toolkit run by Saqib Naseer Khan. This policy explains what data is handled when you use it.</p>
         <h2>Tool inputs stay in your browser</h2>
         <p>The SPF, DKIM, DMARC, header, DMARC XML report, and subject-line tools run in your browser. Live domain health checks query public DNS-over-HTTPS endpoints directly without storing your domain or results on our servers.</p>
+        <h2>What each feature sends where</h2>
+        <table>
+          <thead><tr><th>Feature</th><th>What happens to your input</th></tr></thead>
+          <tbody>
+            <tr><td>Browser DNS checks (this website)</td><td>Your browser queries public DNS-over-HTTPS endpoints directly. The domain is not sent to or stored on our servers.</td></tr>
+            <tr><td>Remote MCP server &amp; REST API</td><td>These run on our Cloudflare-hosted server, so they necessarily receive the domain, selector, headers, bounce text or DMARC XML you submit, and process it server-side to produce the answer. Inputs and results are not stored by our code — there is no database behind the tools. Cloudflare may process standard request metadata (IP address, time) to operate and secure the service.</td></tr>
+            <tr><td>Deliverability Copilot</td><td>Your messages are sent to Google Gemini (free tier) to generate answers; Google may use free-tier content to improve its models. We do not store chats.</td></tr>
+            <tr><td>DMARC XML analysis</td><td>In the browser tool the XML stays on your device. Via MCP/API it is received and parsed server-side for that one response and not stored.</td></tr>
+            <tr><td>Reports</td><td>Free-check reports are generated for the response only and are not saved. Paid audit reports are shared with you directly; contact us to have your copy deleted.</td></tr>
+          </tbody>
+        </table>
+        <p>Do not paste passwords, API keys or other credentials into any tool — none of them ever need credentials.</p>
         <h2>No accounts</h2>
         <p>OutboundAuth does not require accounts and does not set its own tracking cookies or analytics identifiers.</p>
         <h2>Analytics cookies (with your consent)</h2>
