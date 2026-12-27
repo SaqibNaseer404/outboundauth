@@ -855,10 +855,12 @@ gtag('config','G-PLRGVLMB8S');
         return Promise.all(selectors.map(checkSelector)).then(function(results){
           var hits=results.filter(function(x){return!!x;}),f=[];
           if(!hits.length){if(customSelector){f.push(finding('warn','DKIM not found at selector "'+customSelector+'"','Nothing published at '+customSelector+'._domainkey.'+domain+'. This does not prove the domain has no DKIM — check the selector from a real message header (the s= tag in DKIM-Signature) or confirm it with your provider (Google: google, Microsoft 365: selector1/selector2). Left out of the score.'));}else{f.push(finding('warn','DKIM not verified — selector unknown','No key found on '+HEALTH_SELECTORS.length+' common selectors (google, selector1, default…), so DKIM is left out of the score instead of guessed. If you sign mail, enter your selector above or confirm it with your provider.'));}return{points:null,findings:f};}
-          var tags=parseTags(hits[0].record);
-          if(!tags.p){f.push(finding('bad','DKIM key is missing or revoked','The p= tag is empty at '+hits[0].selector+'._domainkey.'));return{points:55,findings:f};}
-          f.push(finding('ok','DKIM record found','Selector "'+hits[0].selector+'" publishes a public key ('+tags.p.length+' characters).'));
-          if(hits.length>1)f.push(finding('ok',hits.length+' selectors publish keys',hits.map(function(x){return x.selector;}).join(', ')));
+          var withKey=hits.filter(function(x){return !!parseTags(x.record).p;}),emptyKey=hits.filter(function(x){return !parseTags(x.record).p;});
+          if(!withKey.length){f.push(finding('bad','DKIM key is missing or revoked',hits[0].selector+'._domainkey.'+domain+' publishes a DKIM record with an empty public key (revoked/disabled) — mail signed with it will fail.'));if(emptyKey.length>1)f.push(finding('bad',emptyKey.length+' selectors publish DKIM records with empty public keys (revoked/disabled)',emptyKey.map(function(x){return x.selector;}).join(', ')+' — mail signed with those selectors will fail.'));return{points:55,findings:f};}
+          var tags=parseTags(withKey[0].record);
+          f.push(finding('ok','DKIM record found','Selector "'+withKey[0].selector+'" publishes a public key ('+tags.p.length+' characters).'));
+          if(withKey.length>1)f.push(finding('ok',withKey.length+' selectors publish keys',withKey.map(function(x){return x.selector;}).join(', ')));
+          if(emptyKey.length)f.push(finding('warn',emptyKey.length+' selector(s) publish DKIM records with empty public keys (revoked/disabled)',emptyKey.map(function(x){return x.selector;}).join(', ')+' — mail signed with those selectors will fail.'));
           return{points:100,findings:f};
         });
       }

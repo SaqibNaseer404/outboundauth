@@ -343,7 +343,8 @@ gtag('config','G-PLRGVLMB8S');
   }
   function fieldVal(k){
     var raw=$(k).value.trim(), v=parseFloat(raw);
-    if(raw===""||!isFinite(v)||v<0)return fallbackFor(k); // empty/invalid = profile value, never silent zero
+    if(raw===""||!isFinite(v))return fallbackFor(k); // empty/invalid = profile value, never silent zero
+    if(v<0)return /Cost$|buildFee/.test(k)?0:fallbackFor(k); // negative money clamps to $0, never a negative total
     if(POSITIVE[k]&&v===0)return fallbackFor(k);
     return v;
   }
@@ -355,8 +356,9 @@ gtag('config','G-PLRGVLMB8S');
     o.perDomain=clamp(o.perDomain,1,100);
     o.reply=clamp(o.reply,0,100); o.pos=clamp(o.pos,0,100);
     o.spare=clamp(o.spare,0,500);
-    o.sendsPerIp=Math.max(1,o.sendsPerIp);
-    o.ipsPerSubnet=Math.max(1,o.ipsPerSubnet);
+    o.sendsPerIp=clamp(o.sendsPerIp,1,100000);
+    o.ipsPerSubnet=clamp(o.ipsPerSubnet,1,100000);
+    ["inboxCost","domainCost","serverCost","ipCost","toolCost","buildFee"].forEach(function(k){o[k]=clamp(o[k],0,1000000);});
     o.days=clamp(o.days,1,31);
     return o;
   }
