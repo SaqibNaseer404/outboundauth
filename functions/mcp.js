@@ -243,7 +243,31 @@ async function lookupDkim(domain, selector) {
   return txt2 ? { ok: true, label: name + ' (via ' + cname.d + ')', record: txt2.d } : { ok: true, found: false };
 }
 
-function evalMx(answers) {
+
+/* Domain-type classification: a domain that deliberately never sends or
+   receives mail (SPF "v=spf1 -all", DMARC p=reject, no MX) is not broken —
+   MX is excluded from its score instead of warned about beside "healthy". */
+function classifyDomain(spfRecord, dmarcRecord, mxHosts) {
+  const hasMx = !!(mxHosts && mxHosts.length);
+  const spf = String(spfRecord || '').trim();
+  const noSend = /^v=spf1\s+-all$/i.test(spf);
+  const sends = !!spf && !noSend;
+  const dmarcReject = /\bp\s*=\s*reject\b/i.test(String(dmarcRecord || ''));
+  if (!hasMx && noSend && dmarcReject) return { type: 'non-email', label: 'Non-email domain by design', detail: 'SPF v=spf1 -all, DMARC p=reject and no MX records: this domain deliberately neither sends nor receives email, so MX, DKIM and blacklists are not applicable and are left out of the score.' };
+  if (hasMx && sends) return { type: 'sending-and-receiving', label: 'Sending and receiving domain', detail: 'MX records receive mail and SPF authorises senders.' };
+  if (hasMx && noSend) return { type: 'receiving-only', label: 'Receiving-only domain', detail: 'MX records receive mail, while SPF v=spf1 -all says the domain itself sends nothing.' };
+  if (!hasMx && sends) return { type: 'sending-only', label: 'Sending-only domain', detail: 'SPF authorises senders but there are no MX records, so replies and bounces cannot land here.' };
+  return { type: 'unclear', label: 'Email use unclear', detail: 'No MX records and no strong non-sending signals (SPF v=spf1 -all plus DMARC p=reject), so missing MX is treated as a gap, not a design choice.' };
+}
+function cleanSelector(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,62}$/.test(s) ? s : null;
+}
+function blacklistMeta() {
+  return { checked_at: new Date().toISOString(), lists_checked: HEALTH_RBLS.map(z => ({ zone: z, name: RBL_NAMES[z] || z })) };
+}
+
+function evalMx(answers, classification) {
   const findings = [];
   const hosts = [];
   (answers || []).forEach(a => {
@@ -253,7 +277,11 @@ function evalMx(answers) {
   });
   hosts.sort((a, b) => a.pri - b.pri);
   if (!hosts.length) {
-    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records.'));
+    if (classification && classification.type === 'non-email') {
+      findings.push(f('ok', 'Non-email domain by design — MX not applicable', classification.detail));
+      return { points: null, findings };
+    }
+    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records.' + (classification ? ' Classification: ' + classification.label + ' — ' + classification.detail : '')));
     return { points: 70, findings };
   }
   findings.push(f('ok', hosts.length + ' mail server' + (hosts.length > 1 ? 's' : '') + ' found',
@@ -262,8 +290,8 @@ function evalMx(answers) {
 }
 
 function renderSection(title, result) {
-  const verdict = result.points >= 85 ? 'looks good' : result.points >= 60 ? 'needs review' : 'needs attention';
-  const lines = [title + ': ' + result.points + '/100 — ' + verdict];
+  const verdict = result.points === null || result.points === undefined ? 'not scored' : result.points >= 85 ? 'looks good' : result.points >= 60 ? 'needs review' : 'needs attention';
+  const lines = [title + ': ' + (result.points === null || result.points === undefined ? 'not scored' : result.points + '/100') + ' — ' + verdict];
   result.findings.forEach(x => {
     const mark = x.level === 'ok' ? '[OK]' : x.level === 'warn' ? '[WARN]' : '[FAIL]';
     lines.push('  ' + mark + ' ' + x.title + ' — ' + x.detail);
@@ -331,12 +359,12 @@ async function evalBlacklist(domain, mxHosts) {
   const findings = [];
   if (!mxHosts || !mxHosts.length) {
     findings.push(f('warn', 'Not applicable — no mail server', domain + ' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain\'s mail.'));
-    return { points: null, findings, ips: [] };
+    return { points: null, findings, ips: [], ...blacklistMeta() };
   }
   const ips = await ipsForDomain(domain, mxHosts);
   if (!ips.length) {
     findings.push(f('warn', 'No IP address found to check', 'Neither the domain nor its mail servers have a public IPv4 address to test against the lists.'));
-    return { points: null, findings, ips };
+    return { points: null, findings, ips, ...blacklistMeta() };
   }
   findings.push(f('ok', 'Checking ' + ips.length + ' IP' + (ips.length > 1 ? 's' : ''), ips.join(', ') + ' — resolved from the mail servers (MX hosts).'));
   let anyChecked = false;
@@ -354,9 +382,10 @@ async function evalBlacklist(domain, mxHosts) {
   }
   if (!anyChecked) {
     findings.push(f('warn', 'Blacklist check unavailable', 'The reputation lists could not be reached — try again later.'));
-    return { points: null, findings, ips };
+    return { points: null, findings, ips, ...blacklistMeta() };
   }
-  return { points: anyListed ? 20 : 100, findings, ips };
+  findings.push(f('ok', 'Lists checked', 'Checked at ' + new Date().toISOString() + ' UTC against 7 lists: ' + HEALTH_RBLS.map(z => (RBL_NAMES[z] || z) + ' (' + z + ')').join(', ') + '.'));
+  return { points: anyListed ? 20 : 100, findings, ips, ...blacklistMeta() };
 }
 
 /* ---------------- MX health ---------------- */
@@ -376,12 +405,16 @@ function guessProvider(hosts) {
   return null;
 }
 
-async function evalMxHealth(domain, mxAnswers) {
+async function evalMxHealth(domain, mxAnswers, classification) {
   const findings = [];
   let points = 100;
   const hosts = parseMx(mxAnswers);
   if (!hosts.length) {
-    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records, but replies and bounces have nowhere to land.'));
+    if (classification && classification.type === 'non-email') {
+      findings.push(f('ok', 'Non-email domain by design — MX not applicable', classification.detail));
+      return { points: null, findings, hosts };
+    }
+    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records, but replies and bounces have nowhere to land.' + (classification ? ' Classification: ' + classification.label + '.' : '')));
     return { points: 70, findings, hosts };
   }
   findings.push(f('ok', hosts.length + ' mail server' + (hosts.length > 1 ? 's' : '') + ' found',
@@ -1147,7 +1180,7 @@ const TOOLS = [
   {
     name: 'check_dkim',
     title: 'Check DKIM record',
-    description: 'Look up the live DKIM TXT record for a selector (<selector>._domainkey.<domain>) and evaluate the key: version, key type, public key presence. Follows CNAMEs (e.g. Microsoft 365 / Google selectors).',
+    description: 'Look up the live DKIM TXT record for one exact selector (<selector>._domainkey.<domain>) and evaluate the key. Use when the selector is known: Google Workspace usually "google", Microsoft 365 "selector1"/"selector2". Example input: {"domain":"example.com","selector":"google"}. "Not found" here means nothing is published at that exact selector; combined checks without a selector instead say "not verified".',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1161,12 +1194,16 @@ const TOOLS = [
   {
     name: 'check_email_auth',
     title: 'Full email authentication check',
-    description: 'Run the complete deliverability authentication check for a domain: SPF, DMARC, DKIM (probes common selectors), and MX records. Returns a scored verdict per area plus an overall summary.',
+    description: 'Authentication-only check (no blacklist reputation): SPF, DMARC, DKIM and MX, scored per area with an overall. Use when the question is "is my authentication set up right?" — for the full report including blacklists, top problems and fix order, use get_domain_health instead. Example input: {"domain":"example.com"} or {"domain":"example.com","selector":"google"}. Output: plain-text sections SPF/DMARC/DKIM/MX, each "<area>: <score>/100 — <verdict>" (or "not scored"/"not verified" when excluded), findings as [OK]/[WARN]/[FAIL] lines, then "Overall: <score>/100".',
     inputSchema: {
       type: 'object',
-      properties: { domain: { type: 'string', description: 'Domain to check, e.g. example.com' } },
+      properties: {
+        domain: { type: 'string', description: 'Domain to check, e.g. example.com' },
+        selector: { type: 'string', description: 'Optional exact DKIM selector to check first, e.g. google (Google Workspace) or selector1 (Microsoft 365). Without it, common selectors are probed and DKIM may be "not verified".' },
+      },
       required: ['domain'],
     },
+    outputSchema: { type: 'object', properties: { content: { type: 'array', description: 'Text report: SPF, DMARC, DKIM and MX sections with scores or not-scored/not-verified, findings, overall score.' } } },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   {
@@ -1185,7 +1222,7 @@ const TOOLS = [
   {
     name: 'check_blacklists',
     title: 'Check DNS blacklists',
-    description: 'Check a domain\'s sending IPs (resolved from its mail servers) and/or a specific IP against 7 major DNS blacklists (Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT, Mailspike, DroneBL, UBL). Reports listed or clean per list, per IP.',
+    description: 'Check a domain\'s mail-server IPs and/or a specific IP against 7 DNS blacklists (Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT, Mailspike, DroneBL, UBL), with the UTC check timestamp. Example input: {"domain":"example.com"} or {"ip":"192.0.2.10"}. A domain with no MX is "not applicable", never checked via its website IP.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -1220,12 +1257,16 @@ const TOOLS = [
   {
     name: 'get_domain_health',
     title: 'Full domain health report',
-    description: 'One combined health report for a domain: SPF, DKIM (common selectors), DMARC, MX and blacklist status, with an overall score out of 100, the top problems, and the recommended fix order.',
+    description: 'The full one-call domain health report: SPF, DKIM, DMARC, MX, blacklist status (7 lists, with check timestamp), domain-type classification (sending/receiving/non-email by design), one overall score, top problems and fix order. Use this by default for "check my domain / why is mail going to spam?"; use check_email_auth only for authentication alone without blacklists. Example input: {"domain":"example.com"} or {"domain":"example.com","selector":"selector1"}. Output: plain-text sections per area with scores or not-scored/not-verified, "Overall: <score>/100", "Top problems:" list and recommended fix order. Sections that do not apply (DKIM selector unknown, non-email domain MX/blacklists) are excluded from the score, never guessed.',
     inputSchema: {
       type: 'object',
-      properties: { domain: { type: 'string', description: 'Domain to check, e.g. example.com' } },
+      properties: {
+        domain: { type: 'string', description: 'Domain to check, e.g. example.com' },
+        selector: { type: 'string', description: 'Optional exact DKIM selector to check first, e.g. google (Google Workspace) or selector1 (Microsoft 365).' },
+      },
       required: ['domain'],
     },
+    outputSchema: { type: 'object', properties: { content: { type: 'array', description: 'Text report: domain type, SPF/DKIM/DMARC/MX/blacklist sections, overall score, top problems, fix order.' } } },
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
   },
   ANALYZE_DMARC_REPORT_TOOL,
@@ -1293,14 +1334,14 @@ async function callToolInner(name, args) {
         if (!targets.some(t => t.ip === ip)) targets.push({ ip, note: 'an IP ' + domArg + ' sends or receives mail on' });
       });
       if (!hosts.length && !targets.length) {
-        return 'Blacklist check for ' + domArg + '\nNot applicable — no mail server: this domain publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked.';
+        return 'Blacklist check for ' + domArg + '\nNot applicable — no mail server: this domain publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked.\nChecked at ' + new Date().toISOString() + ' UTC. Lists that would be checked (7): ' + HEALTH_RBLS.map(z => (RBL_NAMES[z] || z) + ' (' + z + ')').join(', ') + '.';
       }
       if (!ips.length && !targets.length) {
         return 'Blacklist check for ' + domArg + '\nNo public IPv4 address was found for its mail servers, so there is nothing to check against the lists.';
       }
     }
     if (!targets.length) throw new Error('Provide a valid domain, e.g. example.com, and/or an ip to check.');
-    const lines = ['Blacklist check' + (domArg ? ' for ' + domArg : '') + ' (by OutboundAuth — https://outboundauth.com)', ''];
+    const lines = ['Blacklist check' + (domArg ? ' for ' + domArg : '') + ' (by OutboundAuth — https://outboundauth.com)', 'Checked at ' + new Date().toISOString() + ' UTC against 7 lists: ' + HEALTH_RBLS.map(z => (RBL_NAMES[z] || z) + ' (' + z + ')').join(', ') + '.', ''];
     let listedCount = 0;
     let checkedCount = 0;
     for (const t of targets) {
@@ -1371,28 +1412,31 @@ async function callToolInner(name, args) {
       doh(domain, 'TXT'),
       doh('_dmarc.' + domain, 'TXT'),
       doh(domain, 'MX'),
-      Promise.all(COMMON_DKIM_SELECTORS.map(s => lookupDkim(domain, s).catch(() => ({ ok: false })))),
+      Promise.all((cleanSelector(args && args.selector) ? [cleanSelector(args.selector), ...COMMON_DKIM_SELECTORS.filter(x => x !== cleanSelector(args.selector))] : COMMON_DKIM_SELECTORS).map(s => lookupDkim(domain, s).catch(() => ({ ok: false })))),
     ]);
     if (!spfRes.ok && !dmarcRes.ok && !mxRes.ok) {
       throw new Error('Live DNS lookup failed — try again in a moment.');
     }
     const spf = await evalSpf(spfRes.ok ? spfRes.answers : null, domain);
     const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
-    const mx = evalMx(mxRes.ok ? mxRes.answers : null);
+    const classification = classifyDomain(spf.record, dmarc.record, parseMx(mxRes.ok ? mxRes.answers : null));
+    const mx = evalMx(mxRes.ok ? mxRes.answers : null, classification);
     const found = dkimHits.filter(h => h.ok && h.record);
     let dkimSection;
     if (!found.length) {
-      dkimSection = 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; use check_dkim with the exact selector.';
+      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — confirm the selector with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimSection = renderSection('DKIM (' + found[0].label + ')', r);
       if (found.length > 1) dkimSection += '\n  [OK] ' + found.length + ' selectors publish keys — ' + found.map(x => x.label).join(', ');
     }
-    const authParts = [{ w: 30, p: spf.points }, { w: 25, p: dmarc.points }, { w: 10, p: mx.points }];
+    const authParts = [{ w: 30, p: spf.points }, { w: 25, p: dmarc.points }];
+    if (mx.points !== null && mx.points !== undefined) authParts.push({ w: 10, p: mx.points });
     if (found.length) authParts.push({ w: 25, p: evalDkimRecord(found[0].record, found[0].label).points });
     const overall = Math.round(authParts.reduce((a, s) => a + s.p * s.w, 0) / authParts.reduce((a, s) => a + s.w, 0));
     return [
       'Email authentication check for ' + domain + ' (by OutboundAuth — https://outboundauth.com)',
+      'Domain type: ' + classification.label + ' — ' + classification.detail,
       '',
       renderSection('SPF', spf),
       '',
@@ -1407,10 +1451,13 @@ async function callToolInner(name, args) {
   }
 
   if (name === 'check_mx_health') {
-    const res = await doh(domain, 'MX');
+    const [res, spfRes, dmarcRes] = await Promise.all([doh(domain, 'MX'), doh(domain, 'TXT'), doh('_dmarc.' + domain, 'TXT')]);
     if (!res.ok) throw new Error('Live DNS lookup failed — try again in a moment.');
-    const r = await evalMxHealth(domain, res.answers);
-    return 'MX health check for ' + domain + '\n' + renderSection('MX', r);
+    const spfRec = ((spfRes.ok ? spfRes.answers : []) || []).filter(a => a.t === 16 && /^v=spf1/i.test(a.d))[0];
+    const dmarcRec = ((dmarcRes.ok ? dmarcRes.answers : []) || []).filter(a => a.t === 16 && /^\s*v=DMARC1/i.test(a.d))[0];
+    const classification = classifyDomain(spfRec && spfRec.d, dmarcRec && dmarcRec.d, parseMx(res.answers));
+    const r = await evalMxHealth(domain, res.answers, classification);
+    return 'MX health check for ' + domain + '\nDomain type: ' + classification.label + ' — ' + classification.detail + '\n' + renderSection('MX', r);
   }
 
   if (name === 'get_domain_health') {
@@ -1418,7 +1465,7 @@ async function callToolInner(name, args) {
       doh(domain, 'TXT'),
       doh('_dmarc.' + domain, 'TXT'),
       doh(domain, 'MX'),
-      Promise.all(COMMON_DKIM_SELECTORS.map(s => lookupDkim(domain, s).catch(() => ({ ok: false })))),
+      Promise.all((cleanSelector(args && args.selector) ? [cleanSelector(args.selector), ...COMMON_DKIM_SELECTORS.filter(x => x !== cleanSelector(args.selector))] : COMMON_DKIM_SELECTORS).map(s => lookupDkim(domain, s).catch(() => ({ ok: false })))),
     ]);
     if (!spfRes.ok && !dmarcRes.ok && !mxRes.ok) {
       throw new Error('Live DNS lookup failed — try again in a moment.');
@@ -1426,13 +1473,14 @@ async function callToolInner(name, args) {
     const spf = await evalSpf(spfRes.ok ? spfRes.answers : null, domain);
     const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
     const mxHosts = parseMx(mxRes.ok ? mxRes.answers : null);
-    const mxSection = evalMx(mxRes.ok ? mxRes.answers : null);
+    const classification = classifyDomain(spf.record, dmarc.record, mxHosts);
+    const mxSection = evalMx(mxRes.ok ? mxRes.answers : null, classification);
     const found = dkimHits.filter(h => h.ok && h.record);
     let dkimPoints;
     let dkimSection;
     if (!found.length) {
       dkimPoints = null;
-      dkimSection = 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; use check_dkim with the exact selector.';
+      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — confirm the selector with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimPoints = r.points;
@@ -1445,8 +1493,9 @@ async function callToolInner(name, args) {
       : renderSection('Blacklists', bl);
     // Same weights as the website's domain health report: SPF 30, DKIM 25, DMARC 25, MX 10, blacklists 10.
     const parts = [
-      { w: 30, p: spf.points }, { w: 25, p: dmarc.points }, { w: 10, p: mxSection.points },
+      { w: 30, p: spf.points }, { w: 25, p: dmarc.points },
     ];
+    if (mxSection.points !== null && mxSection.points !== undefined) parts.push({ w: 10, p: mxSection.points });
     if (dkimPoints !== null && dkimPoints !== undefined) parts.push({ w: 25, p: dkimPoints });
     if (bl.points !== null && bl.points !== undefined) parts.push({ w: 10, p: bl.points });
     const totalW = parts.reduce((a, s) => a + s.w, 0);
@@ -1455,10 +1504,11 @@ async function callToolInner(name, args) {
     [['SPF', spf.findings], ['DMARC', dmarc.findings], ['MX', mxSection.findings], ['Blacklists', bl.findings]].forEach(([label, fs]) => {
       fs.forEach(x => { if (x.level !== 'ok') problems.push({ label, level: x.level, title: x.title }); });
     });
-    if (!found.length) problems.push({ label: 'DKIM', level: 'warn', title: 'DKIM not verified — selector unknown (left out of the score)' });
+    if (!found.length && classification.type !== 'non-email') problems.push({ label: 'DKIM', level: 'warn', title: cleanSelector(args && args.selector) ? 'DKIM not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)' : 'DKIM not verified — selector unknown (left out of the score)' });
     problems.sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1));
     const lines = [
       'Domain health report for ' + domain + ' (by OutboundAuth — https://outboundauth.com)',
+      'Domain type: ' + classification.label + ' — ' + classification.detail,
       '',
       renderSection('SPF', spf),
       '',
@@ -1654,10 +1704,11 @@ gtag('config','G-PLRGVLMB8S');
     <code>GET https://outboundauth.com/api/check?domain=example.com</code>
   </div>
   <pre>curl "https://outboundauth.com/api/check?domain=example.com"</pre>
-  <p>Returns the full report: SPF, DKIM (common selectors), DMARC, MX and blacklist status, each scored out of 100, plus one overall score, the top problems and the recommended fix order.</p>
+  <p>Returns the full report: domain-type classification, SPF, DKIM, DMARC, MX and blacklist status (with UTC check timestamp and the 7 list names), plus one overall score, the top problems and the recommended fix order. Sections that do not apply — DKIM with an unknown selector, MX/blacklists on a non-email domain — return a null score and are excluded from the overall instead of guessed. Add <code>&amp;selector=google</code> (Google Workspace) or <code>&amp;selector=selector1</code> (Microsoft 365) to check an exact DKIM selector first.</p>
   <pre>{
   "domain": "outboundauth.com",
-  "overall": 85,
+  "domain_type": { "type": "non-email", "label": "Non-email domain by design", … },
+  "overall": 100,
   "verdict": "healthy — keep monitoring for quiet changes",
   "spf": {
     "score": 100,
@@ -1668,12 +1719,12 @@ gtag('config','G-PLRGVLMB8S');
       …
     ]
   },
-  "dkim":       { "score": 50,  "verdict": "needs attention", … },
+  "dkim":       { "score": null, "verdict": "not verified — selector unknown", … },
   "dmarc":      { "score": 100, "record": "v=DMARC1; p=reject; rua=mailto:…", … },
-  "mx":         { "score": 70,  "hosts": [], … },
-  "blacklists": { "score": 100, "ips_checked": ["…"], … },
+  "mx":         { "score": null, "verdict": "non-email domain by design — not scored", "hosts": [], … },
+  "blacklists": { "score": null, "verdict": "not scored", "ips_checked": [], "checked_at": "2026-12-27T00:00:00.000Z", "lists_checked": [{ "zone": "zen.spamhaus.org", "name": "Spamhaus ZEN" }, …], … },
   "problems": [
-    { "area": "MX", "level": "warn", "title": "No MX records found" },
+    { "area": "DMARC", "level": "warn", "title": "Reports go to an external domain" },
     …
   ]
 }</pre>
