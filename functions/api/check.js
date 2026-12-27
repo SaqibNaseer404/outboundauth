@@ -261,7 +261,31 @@ async function lookupDkim(domain, selector) {
   return txt2 ? { ok: true, label: name + ' (via ' + cname.d + ')', record: txt2.d } : { ok: true, found: false };
 }
 
-function evalMx(answers) {
+
+/* Domain-type classification: a domain that deliberately never sends or
+   receives mail (SPF "v=spf1 -all", DMARC p=reject, no MX) is not broken —
+   MX is excluded from its score instead of warned about beside "healthy". */
+function classifyDomain(spfRecord, dmarcRecord, mxHosts) {
+  const hasMx = !!(mxHosts && mxHosts.length);
+  const spf = String(spfRecord || '').trim();
+  const noSend = /^v=spf1\s+-all$/i.test(spf);
+  const sends = !!spf && !noSend;
+  const dmarcReject = /\bp\s*=\s*reject\b/i.test(String(dmarcRecord || ''));
+  if (!hasMx && noSend && dmarcReject) return { type: 'non-email', label: 'Non-email domain by design', detail: 'SPF v=spf1 -all, DMARC p=reject and no MX records: this domain deliberately neither sends nor receives email, so MX, DKIM and blacklists are not applicable and are left out of the score.' };
+  if (hasMx && sends) return { type: 'sending-and-receiving', label: 'Sending and receiving domain', detail: 'MX records receive mail and SPF authorises senders.' };
+  if (hasMx && noSend) return { type: 'receiving-only', label: 'Receiving-only domain', detail: 'MX records receive mail, while SPF v=spf1 -all says the domain itself sends nothing.' };
+  if (!hasMx && sends) return { type: 'sending-only', label: 'Sending-only domain', detail: 'SPF authorises senders but there are no MX records, so replies and bounces cannot land here.' };
+  return { type: 'unclear', label: 'Email use unclear', detail: 'No MX records and no strong non-sending signals (SPF v=spf1 -all plus DMARC p=reject), so missing MX is treated as a gap, not a design choice.' };
+}
+function cleanSelector(v) {
+  const s = String(v || '').trim().toLowerCase();
+  return /^[a-z0-9][a-z0-9-]{0,62}$/.test(s) ? s : null;
+}
+function blacklistMeta() {
+  return { checked_at: new Date().toISOString(), lists_checked: HEALTH_RBLS.map(z => ({ zone: z, name: RBL_NAMES[z] || z })) };
+}
+
+function evalMx(answers, classification) {
   const findings = [];
   const hosts = [];
   (answers || []).forEach(a => {
@@ -271,7 +295,11 @@ function evalMx(answers) {
   });
   hosts.sort((a, b) => a.pri - b.pri);
   if (!hosts.length) {
-    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records.'));
+    if (classification && classification.type === 'non-email') {
+      findings.push(f('ok', 'Non-email domain by design — MX not applicable', classification.detail));
+      return { points: null, findings };
+    }
+    findings.push(f('warn', 'No MX records found', 'This domain cannot receive email. Sending is still possible without MX records.' + (classification ? ' Classification: ' + classification.label + ' — ' + classification.detail : '')));
     return { points: 70, findings };
   }
   findings.push(f('ok', hosts.length + ' mail server' + (hosts.length > 1 ? 's' : '') + ' found',
@@ -331,12 +359,12 @@ async function evalBlacklist(domain, mxHosts) {
   const findings = [];
   if (!mxHosts || !mxHosts.length) {
     findings.push(f('warn', 'Not applicable — no mail server', domain + ' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain\'s mail.'));
-    return { points: null, findings, ips: [] };
+    return { points: null, findings, ips: [], ...blacklistMeta() };
   }
   const ips = await ipsForDomain(domain, mxHosts);
   if (!ips.length) {
     findings.push(f('warn', 'No IP address found to check', 'Neither the domain nor its mail servers have a public IPv4 address to test against the lists.'));
-    return { points: null, findings, ips };
+    return { points: null, findings, ips, ...blacklistMeta() };
   }
   findings.push(f('ok', 'Checking ' + ips.length + ' IP' + (ips.length > 1 ? 's' : ''), ips.join(', ') + ' — resolved from the mail servers (MX hosts).'));
   let anyChecked = false;
@@ -354,9 +382,10 @@ async function evalBlacklist(domain, mxHosts) {
   }
   if (!anyChecked) {
     findings.push(f('warn', 'Blacklist check unavailable', 'The reputation lists could not be reached — try again later.'));
-    return { points: null, findings, ips };
+    return { points: null, findings, ips, ...blacklistMeta() };
   }
-  return { points: anyListed ? 20 : 100, findings, ips };
+  findings.push(f('ok', 'Lists checked', 'Checked at ' + new Date().toISOString() + ' UTC against 7 lists: ' + HEALTH_RBLS.map(z => (RBL_NAMES[z] || z) + ' (' + z + ')').join(', ') + '.'));
+  return { points: anyListed ? 20 : 100, findings, ips, ...blacklistMeta() };
 }
 
 /* ---------------- Bounce analysis (copied from functions/mcp.js; knowledge base: the bounce-codes guide) ---------------- */
@@ -640,11 +669,11 @@ function dmarcSection(r) {
   return { score: r.points, verdict: verdictFor(r.points), record: r.record, findings: r.findings };
 }
 
-function mxSection(answers) {
-  const r = evalMx(answers);
+function mxSection(answers, classification) {
+  const r = evalMx(answers, classification);
   return {
     score: r.points,
-    verdict: verdictFor(r.points),
+    verdict: r.points === null ? 'non-email domain by design — not scored' : verdictFor(r.points),
     hosts: parseMx(answers).map(h => ({ priority: h.pri, host: h.host })),
     findings: r.findings,
   };
@@ -653,8 +682,18 @@ function mxSection(answers) {
 // `found` entries: { selector, hit } where hit is a lookupDkim() result with a record.
 // Mirrors the DKIM section of the MCP get_domain_health tool, including the
 // score null ("not verified") when no key is found on common selectors.
-function dkimSection(found) {
+function dkimSection(found, customSelector) {
   if (!found.length) {
+    if (customSelector) {
+      return {
+        score: null,
+        verdict: 'not found at selector "' + customSelector + '"',
+        selectors_checked: [customSelector, ...COMMON_DKIM_SELECTORS.filter(x => x !== customSelector)],
+        found: [],
+        findings: [f('warn', 'DKIM not found at selector "' + customSelector + '"',
+          'Nothing is published at ' + customSelector + '._domainkey for this domain. That is "not found" for the selector you named — different from "not verified", where no selector was named and only common ones were probed. Confirm the selector with your provider (Google Workspace usually "google", Microsoft 365 "selector1"/"selector2"). DKIM is left out of the score.')],
+      };
+    }
     return {
       score: null,
       verdict: 'not verified — selector unknown',
@@ -672,18 +711,19 @@ function dkimSection(found) {
   return {
     score: r.points,
     verdict: verdictFor(r.points),
-    selectors_checked: COMMON_DKIM_SELECTORS,
+    selectors_checked: customSelector ? [customSelector, ...COMMON_DKIM_SELECTORS.filter(x => x !== customSelector)] : COMMON_DKIM_SELECTORS,
     found: found.map(x => ({ selector: x.selector, host: x.hit.label, record: x.hit.record })),
     findings,
   };
 }
 
 function blacklistsSection(bl) {
-  return { score: bl.points, verdict: verdictFor(bl.points), ips_checked: bl.ips, findings: bl.findings };
+  return { score: bl.points, verdict: verdictFor(bl.points), ips_checked: bl.ips, checked_at: bl.checked_at || new Date().toISOString(), lists_checked: bl.lists_checked || blacklistMeta().lists_checked, findings: bl.findings };
 }
 
-async function probeDkim(domain) {
-  const results = await Promise.all(COMMON_DKIM_SELECTORS.map(async s => {
+async function probeDkim(domain, customSelector) {
+  const selectors = customSelector ? [customSelector, ...COMMON_DKIM_SELECTORS.filter(x => x !== customSelector)] : COMMON_DKIM_SELECTORS;
+  const results = await Promise.all(selectors.map(async s => {
     try { return { selector: s, hit: await lookupDkim(domain, s) }; }
     catch (e) { return { selector: s, hit: { ok: false } }; }
   }));
@@ -692,12 +732,12 @@ async function probeDkim(domain) {
 
 // Full report — same sections, weights and problem list as the MCP
 // get_domain_health tool: SPF 30, DKIM 25, DMARC 25, MX 10, blacklists 10.
-async function buildFullReport(domain) {
+async function buildFullReport(domain, customSelector) {
   const [spfRes, dmarcRes, mxRes, dkimFound] = await Promise.all([
     doh(domain, 'TXT'),
     doh('_dmarc.' + domain, 'TXT'),
     doh(domain, 'MX'),
-    probeDkim(domain),
+    probeDkim(domain, customSelector),
   ]);
   if (!spfRes.ok && !dmarcRes.ok && !mxRes.ok) return null; // live DNS failed outright
   const exists = await domainExists(domain, [spfRes.answers, dmarcRes.answers, mxRes.answers]);
@@ -720,13 +760,15 @@ async function buildFullReport(domain) {
   const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
   const mxAnswers = mxRes.ok ? mxRes.answers : null;
   const mxHosts = parseMx(mxAnswers);
-  const mx = mxSection(mxAnswers);
-  const dkim = dkimSection(dkimFound);
+  const classification = classifyDomain(spf.record, dmarc.record, mxHosts);
+  const mx = mxSection(mxAnswers, classification);
+  const dkim = dkimSection(dkimFound, customSelector);
   const [bl, extras] = await Promise.all([evalBlacklist(domain, mxHosts), evalExtras(domain)]);
 
   const parts = [
-    { w: 30, p: spf.points }, { w: 25, p: dmarc.points }, { w: 10, p: mx.score },
+    { w: 30, p: spf.points }, { w: 25, p: dmarc.points },
   ];
+  if (mx.score !== null && mx.score !== undefined) parts.push({ w: 10, p: mx.score });
   if (dkim.score !== null && dkim.score !== undefined) parts.push({ w: 25, p: dkim.score });
   if (bl.points !== null && bl.points !== undefined) parts.push({ w: 10, p: bl.points });
   const totalW = parts.reduce((a, s) => a + s.w, 0);
@@ -736,11 +778,12 @@ async function buildFullReport(domain) {
   [['SPF', spf.findings], ['DMARC', dmarc.findings], ['MX', mx.findings], ['Blacklists', bl.findings]].forEach(([label, fs]) => {
     fs.forEach(x => { if (x.level !== 'ok') problems.push({ area: label, level: x.level, title: x.title }); });
   });
-  if (!dkimFound.length) problems.push({ area: 'DKIM', level: 'warn', title: 'DKIM not verified — selector unknown (left out of the score)' });
+  if (!dkimFound.length && classification.type !== 'non-email') problems.push({ area: 'DKIM', level: 'warn', title: customSelector ? 'DKIM not found at selector "' + customSelector + '" (left out of the score)' : 'DKIM not verified — selector unknown (left out of the score)' });
   problems.sort((a, b) => (a.level === b.level ? 0 : a.level === 'bad' ? -1 : 1));
 
   return {
     domain,
+    domain_type: classification,
     overall,
     verdict: overall >= 85 ? 'healthy — keep monitoring for quiet changes'
       : overall >= 60 ? 'usable, with gaps to close'
@@ -820,12 +863,17 @@ async function handleGet(request) {
     return errorResponse(400, 'Provide a valid domain, e.g. example.com (no http://, no paths).');
   }
   const part = (url.searchParams.get('part') || '').trim().toLowerCase();
+  const selectorRaw = url.searchParams.get('selector');
+  const customSelector = selectorRaw ? cleanSelector(selectorRaw) : null;
+  if (selectorRaw && !customSelector) {
+    return errorResponse(400, 'Invalid selector. Use letters, numbers and hyphens only, up to 63 characters, e.g. ?selector=google (Google Workspace) or ?selector=selector1 (Microsoft 365).');
+  }
   if (part && !PARTS.includes(part)) {
     return errorResponse(404, 'Unknown part "' + part + '". Use one of: ' + PARTS.join(', ') + ' — or omit part for the full report.');
   }
 
   if (!part) {
-    const report = await buildFullReport(domain);
+    const report = await buildFullReport(domain, customSelector);
     if (!report) return errorResponse(502, 'Live DNS lookup failed — try again in a moment.');
     return jsonResponse(report);
   }
@@ -850,13 +898,16 @@ async function handleGet(request) {
     return jsonResponse({ domain, part, dmarc: dmarcSection(evalDmarc(res.answers, domain)), source: SOURCE });
   }
   if (part === 'dkim') {
-    const found = await probeDkim(domain);
-    return jsonResponse({ domain, part, dkim: dkimSection(found), source: SOURCE });
+    const found = await probeDkim(domain, customSelector);
+    return jsonResponse({ domain, part, dkim: dkimSection(found, customSelector), source: SOURCE });
   }
   if (part === 'mx') {
-    const res = await doh(domain, 'MX');
+    const [res, spfRes, dmarcRes] = await Promise.all([doh(domain, 'MX'), doh(domain, 'TXT'), doh('_dmarc.' + domain, 'TXT')]);
     if (!res.ok) return errorResponse(502, 'Live DNS lookup failed — try again in a moment.');
-    return jsonResponse({ domain, part, mx: mxSection(res.answers), source: SOURCE });
+    const spfRec = ((spfRes.ok ? spfRes.answers : []) || []).filter(a => a.t === 16 && /^v=spf1/i.test(a.d))[0];
+    const dmarcRec = ((dmarcRes.ok ? dmarcRes.answers : []) || []).filter(a => a.t === 16 && /^\s*v=DMARC1/i.test(a.d))[0];
+    const classification = classifyDomain(spfRec && spfRec.d, dmarcRec && dmarcRec.d, parseMx(res.answers));
+    return jsonResponse({ domain, part, domain_type: classification, mx: mxSection(res.answers, classification), source: SOURCE });
   }
   if (part === 'extras') {
     const extras = await evalExtras(domain);
