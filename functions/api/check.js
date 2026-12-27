@@ -728,7 +728,7 @@ function dkimSection(found, customSelector) {
 }
 
 function blacklistsSection(bl) {
-  return { score: bl.points, verdict: verdictFor(bl.points), ips_checked: bl.ips, checked_at: bl.checked_at || new Date().toISOString(), lists_checked: bl.lists_checked || blacklistMeta().lists_checked, findings: bl.findings };
+  return { score: bl.points, verdict: verdictFor(bl.points), ips_checked: bl.ips, checked_at: bl.checked_at || new Date().toISOString(), lists_checked: bl.lists_checked || blacklistMeta().lists_checked, ip_coverage: bl.ip_coverage || blacklistMeta().ip_coverage, findings: bl.findings };
 }
 
 async function probeDkim(domain, customSelector) {
