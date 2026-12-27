@@ -64,6 +64,11 @@ gtag('config','G-PLRGVLMB8S');
             <label for="domain">Domain</label>
             <input id="domain" type="text" placeholder="example.com" autocomplete="off" spellcheck="false" required />
           </div>
+          <div class="field">
+            <label for="selector">DKIM selector (optional)</label>
+            <input id="selector" type="text" placeholder="e.g. google or selector1" autocomplete="off" spellcheck="false" />
+            <p class="hint">Know your selector? Enter it and we check that exact key first. Google Workspace usually uses <code>google</code>, Microsoft 365 <code>selector1</code>/<code>selector2</code>. Leave blank to probe the common selectors.</p>
+          </div>
           <div class="actions"><button class="btn primary" type="submit">Check now</button></div>
         </form>
         <div id="result" class="result" aria-live="polite"></div>
@@ -117,6 +122,7 @@ if ('serviceWorker' in navigator) {
 (function () {
   var form = document.getElementById('tool-form');
   var input = document.getElementById('domain');
+  var selectorInput = document.getElementById('selector');
   var result = document.getElementById('result');
   var PART = 'dkim';
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
@@ -150,7 +156,9 @@ if ('serviceWorker' in navigator) {
   function run(domain) {
     result.innerHTML = '<p class="hint">Checking live DNS for ' + esc(domain) + '…</p>';
     result.classList.add('visible');
-    fetch('/api/check?domain=' + encodeURIComponent(domain) + '&part=' + PART)
+    var sel = selectorInput ? selectorInput.value.trim().toLowerCase() : '';
+    var url = '/api/check?domain=' + encodeURIComponent(domain) + '&part=' + PART + (sel ? '&selector=' + encodeURIComponent(sel) : '');
+    fetch(url)
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.error) { result.innerHTML = '<p>' + esc(data.error) + '</p>'; return; }

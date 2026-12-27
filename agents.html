@@ -80,6 +80,18 @@ gtag('config','G-PLRGVLMB8S');
     "outboundauth": { "type": "http", "url": "https://outboundauth.com/mcp" }
   }
 }</code></pre>
+      <p><strong>Example output shape</strong> (get_domain_health, abridged):</p>
+      <pre>Domain health report for example.com
+Domain type: Sending and receiving domain — MX receives mail and SPF authorises senders.
+SPF: 100/100 — looks good
+DKIM: not verified — selector unknown (left out of the score)
+DMARC: 90/100 — looks good
+MX: 100/100 — looks good
+Blacklists: 100/100 — looks good
+  [OK] Lists checked — Checked at 2026-12-27T00:00:00.000Z UTC against 7 lists: Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT, Mailspike, DroneBL, UBL.
+Overall: 97/100 — healthy
+Top problems: …</pre>
+      <p>Sections that do not apply return &ldquo;not scored&rdquo; / &ldquo;not verified&rdquo; and are excluded from the overall — never guessed. Pass an exact DKIM <code>selector</code> (Google: <code>google</code>, Microsoft 365: <code>selector1</code>) when you know it. <code>check_email_auth</code> is authentication only (no blacklists); <code>get_domain_health</code> is the full report above.</p>
       <p>Test it with one prompt: <em>"Check the email health of example.com and explain the top problems."</em> You should get a score out of 100 with plain-English findings. All 10 tools are read-only: they read public DNS and text you paste, never your mailbox.</p>
       <h2>A2A agent — for other AI agents</h2>
       <p>Agents that speak A2A (Agent-to-Agent) can discover us through our agent card at <a href="/.well-known/agent-card.json">outboundauth.com/.well-known/agent-card.json</a> and send tasks to <code>https://outboundauth.com/a2a</code>. Send a task like "Check example.com" and the agent returns a completed task with the score, plain-English findings and structured data.</p>
