@@ -293,7 +293,17 @@ function evalMx(answers, classification) {
   }
   findings.push(f('ok', hosts.length + ' mail server' + (hosts.length > 1 ? 's' : '') + ' found',
     hosts.map(h => h.host + ' (priority ' + h.pri + ')').join(', ')));
-  return { points: 100, findings };
+  let points = 100;
+  const pris = hosts.map(h => h.pri);
+  if (new Set(pris).size !== pris.length) {
+    findings.push(f('warn', 'Duplicate MX priorities', 'Two or more servers share a priority — valid, but distinct priorities make the failover order clearer.'));
+    points -= 5;
+  }
+  if (hosts.length === 1) {
+    findings.push(f('warn', 'Only one mail server', 'If it goes down, incoming mail queues or bounces — a second MX record adds resilience.'));
+    points -= 5;
+  }
+  return { points, findings };
 }
 
 function renderSection(title, result) {
@@ -387,7 +397,7 @@ async function evalBlacklist(domain, mxHosts) {
       r.listed.forEach(l => findings.push(f('bad', ip + ' is listed on ' + (RBL_NAMES[l.zone] || l.zone),
         l.zone + ' returned ' + l.codes.join(', ') + '. A listing drags mail into spam until it is removed — fix the cause first, then request delisting from the list operator.')));
     } else if (r.checked.length) {
-      findings.push(f('ok', ip + ' is clean', 'Not listed on ' + r.checked.map(z => RBL_NAMES[z] || z).join(', ') + '.'));
+      findings.push(f('ok', ip + ' is clean', 'Not listed on any of the 7 lists checked: ' + HEALTH_RBLS.map(z => RBL_NAMES[z] || z).join(', ') + '.' + (r.checked.length < 7 ? ' (' + r.checked.length + ' of 7 lists responded this run; the rest did not answer and are not counted as clean evidence.)' : '')));
     }
   }
   if (!anyChecked) {
@@ -1423,7 +1433,7 @@ async function callToolInner(name, args) {
     const hit = await lookupDkim(domain, selector);
     if (!hit.ok) throw new Error('Live DNS lookup failed — try again in a moment.');
     if (!hit.found && !hit.record) {
-      return 'DKIM check for ' + domain + '\nDKIM: 30/100 — needs attention\n  [FAIL] No DKIM record found — nothing published at ' + selector + '._domainkey.' + domain + '. Confirm the selector with the email provider.';
+      return 'DKIM check for ' + domain + '\nDKIM: not found at selector "' + selector + '" (not scored — left out of the score)\n  [WARN] Nothing published at ' + selector + '._domainkey.' + domain + '. This does not prove the domain has no DKIM — it may sign with a different selector. Check the selector from a real message header (the s= tag in DKIM-Signature) or confirm it with the email provider.';
     }
     const r = evalDkimRecord(hit.record, hit.label);
     return 'DKIM check for ' + domain + ' (selector "' + selector + '")\n' + renderSection('DKIM', r) + '\nDNS host: ' + hit.label;
@@ -1446,7 +1456,7 @@ async function callToolInner(name, args) {
     const found = dkimHits.filter(h => h.ok && h.record);
     let dkimSection;
     if (!found.length) {
-      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — confirm the selector with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
+      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — this does not prove the domain has no DKIM; check the selector from a real message header (s= tag) or confirm it with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimSection = renderSection('DKIM (' + found[0].label + ')', r);
@@ -1469,7 +1479,8 @@ async function callToolInner(name, args) {
       '',
       renderSection('MX', mx),
       '',
-      'Overall: ' + overall + '/100 — ' + ((dkimPts !== null && dkimPts < 60) ? 'mostly solid — but DKIM is failing, fix it first' : overall >= 85 ? 'solid authentication posture' : overall >= 60 ? 'usable, with gaps to close' : 'weak — fix the failures above before sending at volume'),
+      'Verification: ' + (classification.type === 'non-email' ? 'SPF and DMARC verified — DKIM/MX not applicable by design (non-email domain)' : ((spf.record ? 1 : 0) + (dkimPts !== null ? 1 : 0) + (dmarc.record ? 1 : 0)) + '/3 verified' + (dkimPts !== null ? '' : ' — DKIM not tested')),
+      'Overall: ' + overall + '/100 — ' + ((dkimPts !== null && dkimPts < 60) ? 'mostly solid — but DKIM is failing, fix it first' : overall >= 85 && dkimPts === null && classification.type !== 'non-email' ? 'healthy on tested checks — DKIM not tested' : overall >= 85 ? 'solid authentication posture' : overall >= 60 ? 'usable, with gaps to close' : 'weak — fix the failures above before sending at volume'),
     ].join('\n');
   }
 
@@ -1504,7 +1515,7 @@ async function callToolInner(name, args) {
     let dkimSection;
     if (!found.length) {
       dkimPoints = null;
-      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — confirm the selector with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
+      dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — this does not prove the domain has no DKIM; check the selector from a real message header (s= tag) or confirm it with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
       const r = evalDkimRecord(found[0].record, found[0].label);
       dkimPoints = r.points;
@@ -1545,7 +1556,8 @@ async function callToolInner(name, args) {
       '',
       blSection,
       '',
-      'Overall: ' + overall + '/100 — ' + ((dkimPoints !== null && dkimPoints !== undefined && dkimPoints < 60) ? 'mostly healthy — but DKIM is failing, fix it first' : overall >= 85 ? 'healthy — keep monitoring for quiet changes' : overall >= 60 ? 'usable, with gaps to close' : 'needs attention before sending at volume'),
+      'Verification: ' + (classification.type === 'non-email' ? 'SPF and DMARC verified — DKIM/MX not applicable by design (non-email domain)' : ((spf.record ? 1 : 0) + (dkimPoints !== null && dkimPoints !== undefined ? 1 : 0) + (dmarc.record ? 1 : 0)) + '/3 verified' + (dkimPoints !== null && dkimPoints !== undefined ? '' : ' — DKIM not tested')),
+      'Overall: ' + overall + '/100 — ' + ((dkimPoints !== null && dkimPoints !== undefined && dkimPoints < 60) ? 'mostly healthy — but DKIM is failing, fix it first' : overall >= 85 && (dkimPoints === null || dkimPoints === undefined) && classification.type !== 'non-email' ? 'healthy on tested checks — DKIM not tested' : overall >= 85 ? 'healthy — keep monitoring for quiet changes' : overall >= 60 ? 'usable, with gaps to close' : 'needs attention before sending at volume'),
     ];
     if (problems.length) {
       lines.push('');
