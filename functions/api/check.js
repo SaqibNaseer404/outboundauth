@@ -236,7 +236,7 @@ function evalDkimRecord(record, label) {
     points -= 15;
   }
   if (tags.p === undefined || tags.p === '') {
-    findings.push(f('bad', 'Public key is missing or revoked', 'The p= tag is empty at ' + label + '.'));
+    findings.push(f('bad', 'Public key is missing or revoked', label + ' publishes a DKIM record with an empty public key (revoked/disabled) — mail signed with it will fail.'));
     points -= 45;
   } else if (/\s/.test(tags.p)) {
     findings.push(f('warn', 'Whitespace inside the key', 'Remove copied spaces or line breaks from the public key value.'));
@@ -723,10 +723,18 @@ function dkimSection(found, customSelector) {
         'No key was found on the common selectors (' + COMMON_DKIM_SELECTORS.join(', ') + '), so DKIM is left out of the score instead of guessed. The domain may sign with a different selector — ask the email provider for the exact selector and check that one directly.')],
     };
   }
-  const r = evalDkimRecord(found[0].hit.record, found[0].hit.label);
+  const withKey = found.filter(x => { const p = parseTags(x.hit.record).p; return p !== undefined && p !== ''; });
+  const emptyKey = found.filter(x => !withKey.includes(x));
+  const primary = withKey[0] || found[0];
+  const r = evalDkimRecord(primary.hit.record, primary.hit.label);
   const findings = r.findings.slice();
-  if (found.length > 1) {
-    findings.push(f('ok', found.length + ' selectors publish keys', found.map(x => x.hit.label).join(', ')));
+  if (withKey.length > 1) {
+    findings.push(f('ok', withKey.length + ' selectors publish keys', withKey.map(x => x.hit.label).join(', ')));
+  }
+  if (emptyKey.length && withKey.length) {
+    findings.push(f('warn', emptyKey.length + ' selector(s) publish DKIM records with empty public keys (revoked/disabled)', emptyKey.map(x => x.hit.label).join(', ') + ' — mail signed with those selectors will fail.'));
+  } else if (emptyKey.length > 1) {
+    findings.push(f('bad', emptyKey.length + ' selectors publish DKIM records with empty public keys (revoked/disabled)', emptyKey.map(x => x.hit.label).join(', ') + ' — mail signed with those selectors will fail.'));
   }
   return {
     score: r.points,
