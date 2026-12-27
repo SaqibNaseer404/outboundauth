@@ -124,8 +124,8 @@ if ('serviceWorker' in navigator) {
   function render(data) {
     var sec = data[PART] || {};
     var score = sec.score;
-    var cls = score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'bad';
-    var h = '<div class="scoreline"><div class="score ' + cls + '">' + esc(score) + '</div>' +
+    var cls = score === null || score === undefined ? 'warn' : score >= 85 ? 'ok' : score >= 60 ? 'warn' : 'bad';
+    var h = '<div class="scoreline"><div class="score ' + cls + '">' + esc(score === null || score === undefined ? '—' : score) + '</div>' +
       '<div class="score-copy"><h3>' + esc(data.domain) + ' — ' + esc(sec.verdict || '') + '</h3>' +
       '<p>Last checked: '+esc(new Date().toLocaleString())+' — live DNS check against 7 lists: Spamhaus ZEN, SpamCop, PSBL, UCEPROTECT L1, Mailspike, DroneBL and UBL (Unsubscore). Clean here is not proof of universal reputation. Full report with every record: <a href="/?domain=' + encodeURIComponent(data.domain) + '">run the complete check</a>.</p></div></div>';
     if (sec.record) h += '<div class="record-box"><code>' + esc(sec.record) + '</code></div>';

@@ -237,7 +237,7 @@ gtag('config','G-PLRGVLMB8S');
           <p class="proof-score">OutboundAuth&rsquo;s score for outboundauth.com: <strong>85/100</strong></p>
         </div>
       </div>
-      <p class="proof-note">Why our own domain scores 85: outboundauth.com intentionally sends no email (SPF <code>v=spf1 -all</code>, DMARC <code>p=reject</code>, no mail servers), so DKIM and MX points reflect a non-sending domain by design, not a broken setup. The honest gap: MXToolbox checks 68 blacklists and once caught a listing on an obscure list that our check missed &mdash; so we expanded from 2 lists to 7 the same day, and we publish the comparison anyway. Run any domain yourself: the check is free and live, runs in your browser, and nothing is stored. (The optional weekly re-check below stores only your domain and email, so we can send your result.)</p>
+      <p class="proof-note">Why our own domain is not 100: outboundauth.com intentionally sends no email (SPF <code>v=spf1 -all</code>, DMARC <code>p=reject</code>, no mail servers), so the MX points reflect a non-sending domain by design, not a broken setup. DKIM shows as not verified and blacklists as not applicable for it — both are left out of the score instead of guessed. The honest gap: MXToolbox checks 68 blacklists and once caught a listing on an obscure list that our check missed &mdash; so we expanded from 2 lists to 7 the same day, and we publish the comparison anyway. Run any domain yourself: the check is free and live, runs in your browser, and nothing is stored. (The optional weekly re-check below stores only your domain and email, so we can send your result.)</p>
     </section>
 
     <div class="workspace" id="toolkit">
@@ -306,7 +306,7 @@ gtag('config','G-PLRGVLMB8S');
             <div class="field-row"><div class="field"><label for="help-name">Your name</label><input id="help-name" autocomplete="name" placeholder="Your name" /></div><div class="field"><label for="help-domain">Domain</label><input id="help-domain" inputmode="url" placeholder="example.com" /></div></div>
             <div class="field"><label for="help-type">What needs attention?</label><select id="help-type"><option>SPF setup or repair</option><option>DKIM setup or repair</option><option>DMARC rollout</option><option>Full deliverability review</option><option>Other email setup</option></select></div>
             <div class="field"><label for="help-details">Details</label><textarea id="help-details" placeholder="Tell me which sending platforms you use and what is going wrong."></textarea></div>
-            <div class="actions"><a class="btn primary" id="help-email" href="/cdn-cgi/l/email-protection#c1b2a0b0a8a3afa0b2a4a4b3f1f6f681a6aca0a8adefa2aeac">Open pre-filled email →</a><a class="btn" id="help-wa" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener">Send via WhatsApp</a></div>
+            <div class="actions"><a class="btn primary" id="help-email" href="mailto:saqibnaseer077@gmail.com">Open pre-filled email →</a><a class="btn" id="help-wa" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener">Send via WhatsApp</a></div>
             <div class="service-note"><strong>Direct contact</strong><br><a href="mailto:saqibnaseer077@gmail.com">saqibnaseer077@gmail.com</a><br>+92 303 5544889</div>
           </div>
         </section>
@@ -778,6 +778,25 @@ gtag('config','G-PLRGVLMB8S');
           return{ok:false};
         });
       }
+      function countSpfLookups(record,seen,depth){
+        var tokens=String(record||'').split(/\s+/),total=0,direct=0,cycle=false,capped=false,chain=Promise.resolve();
+        tokens.forEach(function(tok){
+          var inc=tok.match(/^(?:[+?~-])?include:(.+)$/i),red=tok.match(/^redirect=(.+)$/i);
+          if(inc||red){
+            total++;direct++;
+            var target=(inc?inc[1]:red[1]).toLowerCase().replace(/\.$/,'');
+            if(seen[target]){cycle=true;return;}
+            if(depth>=10||total>20){capped=true;return;}
+            seen[target]=true;
+            chain=chain.then(function(){return doh(target,'TXT');}).then(function(res){
+              var nested=res&&res.ok?(res.answers||[]).filter(function(a){return a.t===16&&/^v=spf1/i.test(a.d);})[0]:null;
+              if(!nested)return null;
+              return countSpfLookups(nested.d,seen,depth+1).then(function(sub){total+=sub.total;cycle=cycle||sub.cycle;capped=capped||sub.capped;});
+            });
+          }else if(/^(?:[+?~-])?(a(?::|\/|$)|mx(?::|\/|$)|exists:|ptr(?::|$))/i.test(tok)){total++;direct++;}
+        });
+        return chain.then(function(){return{total:total,direct:direct,cycle:cycle,capped:capped};});
+      }
       function healthSpf(answers,domain){
         var f=[],points=100,rec=(answers||[]).filter(function(a){return a.t===16&&/^v=spf1/i.test(a.d);})[0],txt=rec?rec.d:null;
         if(!txt){f.push(finding('bad','No SPF record published','No TXT record starting with v=spf1 was found for '+domain+'.'));return{points:25,findings:f};}
@@ -788,13 +807,15 @@ gtag('config','G-PLRGVLMB8S');
         else if(endings[0]==='-all')f.push(finding('ok','Strong default policy','-all tells receivers to fail unauthorized sources.'));
         else if(endings[0]==='~all'){f.push(finding('warn','Soft-fail policy','~all is fine for testing but weaker than -all.'));points-=12;}
         else{f.push(finding('warn','Non-enforcing default policy','?all or +all does not protect the domain from unauthorized senders.'));points-=25;}
-        var lookups=tokens.filter(function(t){return/^(?:[+?~-])?(include:|a(?::|\/|$)|mx(?::|\/|$)|exists:|redirect=)/i.test(t);});
-        if(lookups.length<=7)f.push(finding('ok','DNS lookup count is safe',lookups.length+' direct lookups declared; the limit is 10 including nested includes.'));
-        else if(lookups.length<=10){f.push(finding('warn','Close to the SPF lookup limit',lookups.length+' direct lookups declared — nested includes may push it over 10.'));points-=18;}
-        else{f.push(finding('bad','Over the SPF lookup limit',lookups.length+' direct lookups already exceed the limit of 10.'));points-=45;}
         if(tokens.some(function(t){return/^ptr(?::|$)/i.test(t);})){f.push(finding('warn','PTR mechanism found','PTR is slow and unreliable — avoid it.'));points-=12;}
-        points=Math.max(0,points);
-        return{points:points,findings:f};
+        var seen={};seen[domain.toLowerCase()]=true;
+        return countSpfLookups(txt,seen,0).then(function(c){
+          var detail=c.total+' total DNS lookups including nested includes ('+c.direct+' direct in this record); the SPF limit is 10.'+(c.cycle?' A circular include was found and not followed twice.':'');
+          if(c.total<=7)f.push(finding('ok','DNS lookup count is safe',detail));
+          else if(c.total<=10){f.push(finding('warn','Close to the SPF lookup limit',detail+' One more sending tool can push this over the limit and break SPF.'));points-=12;}
+          else{f.push(finding('bad','Over the SPF lookup limit',detail+' Receivers can return a permanent SPF error (permerror) and ignore the record.'));points-=45;}
+          return{points:Math.max(0,points),findings:f};
+        });
       }
       function healthDmarc(answers,domain){
         var f=[],points=100,rec=(answers||[]).filter(function(a){return a.t===16&&/^\s*v=DMARC1/i.test(a.d);})[0],txt=rec?rec.d:null;
@@ -806,7 +827,10 @@ gtag('config','G-PLRGVLMB8S');
         else if(p==='quarantine')f.push(finding('ok','Quarantine policy enabled','Unauthenticated mail is requested to be quarantined.'));
         else if(p==='none'){f.push(finding('warn','Monitoring-only policy','p=none collects data but does not request enforcement.'));points-=20;}
         else{f.push(finding('bad','Policy is missing or invalid','Add p=none, p=quarantine or p=reject.'));points-=35;}
-        if(tags.rua)f.push(finding('ok','Aggregate reports configured','DMARC reports are requested at the rua destination.'));
+        if(tags.rua){f.push(finding('ok','Aggregate reports configured','DMARC reports are requested at the rua destination.'));
+          var ruaD=String(tags.rua).split(',').map(function(x){var m=x.trim().match(/@([a-z0-9.-]+\.[a-z]{2,})/i);return m?m[1].toLowerCase():null;}).filter(Boolean).filter(function(d){return d!==domain&&d.slice(-(domain.length+1))!=='.'+domain;});
+          if(ruaD.length)f.push(finding('warn','Reports go to an external domain','rua points at '+ruaD.join(', ')+', a different domain. That domain must publish an authorization record ('+domain+'._report._dmarc.'+ruaD[0]+') or receivers will not send the reports — check it exists, or reports may silently never arrive.'));
+        }
         else{f.push(finding('warn','No aggregate report inbox','Add rua=mailto:… to see who sends as your domain.'));points-=10;}
         points=Math.max(0,points);
         return{points:points,findings:f};
@@ -828,7 +852,7 @@ gtag('config','G-PLRGVLMB8S');
         }
         return Promise.all(HEALTH_SELECTORS.map(checkSelector)).then(function(results){
           var hits=results.filter(function(x){return!!x;}),f=[];
-          if(!hits.length){f.push(finding('warn','No DKIM record found for common selectors','Checked '+HEALTH_SELECTORS.length+' common selectors (google, selector1, default…). If you sign mail, confirm the selector with your email provider.'));return{points:50,findings:f};}
+          if(!hits.length){f.push(finding('warn','DKIM not verified — selector unknown','No key found on '+HEALTH_SELECTORS.length+' common selectors (google, selector1, default…), so DKIM is left out of the score instead of guessed. If you sign mail, confirm the selector with your email provider.'));return{points:null,findings:f};}
           var tags=parseTags(hits[0].record);
           if(!tags.p){f.push(finding('bad','DKIM key is missing or revoked','The p= tag is empty at '+hits[0].selector+'._domainkey.'));return{points:30,findings:f};}
           f.push(finding('ok','DKIM record found','Selector "'+hits[0].selector+'" publishes a public key ('+tags.p.length+' characters).'));
@@ -864,14 +888,10 @@ gtag('config','G-PLRGVLMB8S');
           }).then(function(r){r.findings.unshift(finding('ok','Sending IP identified',note));return r;});
         }
         function noIp(msg){return{points:null,findings:[finding('warn','No IP address found to check',msg)]};}
-        return doh(domain,'A').then(function(res){
-          var ip=res&&res.ok?(res.answers||[]).filter(function(a){return a.t===1&&/^\d+\.\d+\.\d+\.\d+$/.test(a.d);})[0]:null;
-          if(ip)return checkIp(ip.d,'Checking the reputation of '+ip.d+' (the IP '+domain+' points to). If you send from a different IP, verify that IP in your sending platform.');
-          if(hosts&&hosts.length)return doh(hosts[0].host,'A').then(function(res2){
-            var ip2=res2&&res2.ok?(res2.answers||[]).filter(function(a){return a.t===1&&/^\d+\.\d+\.\d+\.\d+$/.test(a.d);})[0]:null;
-            return ip2?checkIp(ip2.d,'Checking the reputation of '+ip2.d+' (mail server for '+domain+').'):noIp('Neither the domain nor its mail server has a public IPv4 address.');
-          });
-          return noIp('This domain has no public IPv4 address.');
+        if(!hosts||!hosts.length)return Promise.resolve({points:null,findings:[finding('warn','Blacklists not applicable — no mail server',domain+' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain’s mail.')]});
+        return doh(hosts[0].host,'A').then(function(res2){
+          var ip2=res2&&res2.ok?(res2.answers||[]).filter(function(a){return a.t===1&&/^\d+\.\d+\.\d+\.\d+$/.test(a.d);})[0]:null;
+          return ip2?checkIp(ip2.d,'Checking the reputation of '+ip2.d+' (mail server for '+domain+').'):noIp('Its mail server has no public IPv4 address.');
         });
       }
       function runHealthCheck(rawDomain){
@@ -879,12 +899,15 @@ gtag('config','G-PLRGVLMB8S');
         if(!domain){renderResult('health-result','—','bad','Enter a valid domain','Example: example.com — no http://, no slashes.',[finding('bad','Invalid domain','Check the spelling and try again.')]);return;}
         el.classList.add('visible');
         el.innerHTML='<p class="health-loading">Checking live DNS records for '+esc(domain)+'…</p>';
-        Promise.all([doh(domain,'TXT'),doh('_dmarc.'+domain,'TXT'),doh(domain,'MX'),healthDkim(domain)]).then(function(r){
+        Promise.all([doh(domain,'TXT'),doh('_dmarc.'+domain,'TXT'),doh(domain,'MX'),healthDkim(domain),doh(domain,'A'),doh(domain,'NS')]).then(function(r){
           if(!r[0].ok&&!r[1].ok&&!r[2].ok){renderResult('health-result','—','bad','Check failed','Live DNS could not be reached from your browser.',[finding('bad','Could not reach DNS','Check your connection and try again.')]);return;}
-          var spf=healthSpf(r[0].ok?r[0].answers:null,domain);
+          var anyAnswers=[r[0],r[1],r[2],r[4],r[5]].some(function(x){return x.ok&&x.answers&&x.answers.length;});
+          var allOk=[r[0],r[2],r[4],r[5]].every(function(x){return x.ok;});
+          if(!anyAnswers&&allOk){renderResult('health-result','—','bad','This domain does not exist','No DNS records of any kind were found for '+domain+'. Check the spelling — no score is given for a domain that does not exist.',[finding('bad','This domain does not exist','DNS returned nothing for '+domain+'.')]);return;}
           var dmarc=healthDmarc(r[1].ok?r[1].answers:null,domain);
           var mx=healthMx(r[2].ok?r[2].answers:null);
           var dkim=r[3];
+          return Promise.resolve(healthSpf(r[0].ok?r[0].answers:null,domain)).then(function(spf){
           return healthBlacklist(domain,mx.hosts).then(function(bl){
             var sections=[{w:30,r:spf},{w:25,r:dkim},{w:25,r:dmarc},{w:10,r:mx},{w:10,r:bl}];
             var total=0,weight=0,all=[],pass=0,counted=0;
@@ -905,6 +928,7 @@ gtag('config','G-PLRGVLMB8S');
               +'</div>';
             renderResult('health-result',String(score),level,title,'Live DNS check of '+domain+' — SPF, DKIM, DMARC, mail servers and blacklist status.',all,extras);
             try{if(window.gtag)gtag('event','health_check_run',{score:score,issues:issues});}catch(e){}
+          });
           });
         }).catch(function(){
           renderResult('health-result','—','bad','Check failed','The DNS lookup did not complete.',[finding('bad','Could not reach DNS','Check your connection and try again.')]);

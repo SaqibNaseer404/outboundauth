@@ -58,7 +58,7 @@ gtag('config','G-PLRGVLMB8S');
       <p class="lede">One live check engine, three ways for software to call it. Free, no API key, nothing stored. Every check reads real DNS and returns a score out of 100 with plain-English findings.</p>
     
       <h2>MCP server — for AI assistants</h2>
-      <p>Claude, ChatGPT, Cursor and any MCP client can connect to <code>https://outboundauth.com/mcp</code> and call tools for SPF, DKIM, DMARC, MX, blacklist and full domain checks. Full tool list is on the <a href="/mcp">MCP page</a>.</p>
+      <p>Claude, ChatGPT, Cursor and any MCP client can connect to <code>https://outboundauth.com/mcp</code> <button type="button" class="copy-btn" data-copy="https://outboundauth.com/mcp" style="cursor:pointer">Copy</button> and call tools for SPF, DKIM, DMARC, MX, blacklist and full domain checks. Full tool list is on the <a href="/mcp">MCP page</a>.</p>
       <h3>Install it in your AI assistant</h3>
       <p>No account, no API key, nothing to sign in with. Add the same URL in each app:</p>
       <ul>
@@ -67,11 +67,25 @@ gtag('config','G-PLRGVLMB8S');
         <li><strong>Gemini:</strong> where Custom MCP / Connected Apps is available in your Gemini account, add a custom MCP server with <code>https://outboundauth.com/mcp</code> and no authentication.</li>
         <li><strong>Claude Code / terminal:</strong> <code>claude mcp add --transport http outboundauth https://outboundauth.com/mcp</code></li>
       </ul>
+      <h3>Cursor / VS Code config</h3>
+      <p><strong>Cursor</strong> — add to <code>~/.cursor/mcp.json</code> (or <code>.cursor/mcp.json</code> in your project):</p>
+      <pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>{
+  "mcpServers": {
+    "outboundauth": { "url": "https://outboundauth.com/mcp" }
+  }
+}</code></pre>
+      <p><strong>VS Code</strong> — add to <code>.vscode/mcp.json</code> in your workspace:</p>
+      <pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>{
+  "servers": {
+    "outboundauth": { "type": "http", "url": "https://outboundauth.com/mcp" }
+  }
+}</code></pre>
       <p>Test it with one prompt: <em>"Check the email health of example.com and explain the top problems."</em> You should get a score out of 100 with plain-English findings. All 10 tools are read-only: they read public DNS and text you paste, never your mailbox.</p>
       <h2>A2A agent — for other AI agents</h2>
       <p>Agents that speak A2A (Agent-to-Agent) can discover us through our agent card at <a href="/.well-known/agent-card.json">outboundauth.com/.well-known/agent-card.json</a> and send tasks to <code>https://outboundauth.com/a2a</code>. Send a task like "Check example.com" and the agent returns a completed task with the score, plain-English findings and structured data.</p>
       <p><strong>Verified working example (tested 20 Dec 2026).</strong> This exact request returned a completed task in under 2 seconds: score 86/100 for example.com, with plain-English findings and structured JSON data.</p>
-      <pre style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>curl -X POST https://outboundauth.com/a2a \
+      <p><button type="button" class="copy-btn" data-copy-target="a2a-curl" style="cursor:pointer">Copy curl command</button></p>
+      <pre id="a2a-curl" style="overflow-x:auto;padding:14px;border:1px solid var(--line,#ddd);border-radius:10px"><code>curl -X POST https://outboundauth.com/a2a \
   -H "Content-Type: application/json" \
   -d '{"jsonrpc":"2.0","id":"1","method":"message/send","params":{"message":{"role":"user","parts":[{"kind":"text","text":"Check example.com"}],"messageId":"msg-1"}}}'</code></pre>
       <p>Response shape: <code>result.task.status.state = "TASK_STATE_COMPLETED"</code>, with an artifact containing the text report and structured data (domain, overall score, SPF/DKIM/DMARC/MX/blacklist sections).</p>
@@ -343,7 +357,7 @@ gtag('config','G-PLRGVLMB8S');
       <h2>llms.txt — the map for AI crawlers</h2>
       <p>A short machine-readable map of the MCP server, A2A agent, API, free tools and guides lives at <a href="/llms.txt">outboundauth.com/llms.txt</a>.</p>
       <h2>What the checks cover</h2>
-      <p>SPF record and lookup count, DKIM selectors, DMARC policy and reporting, MX hosts, blacklist listings, plus BIMI, MTA-STS and TLS-RPT. The same engine powers the <a href="/">free checker</a>, the <a href="/spf-checker">tool pages</a> and the <a href="/guides">24 plain-language guides</a>.</p>
+      <p>SPF record and lookup count, DKIM selectors, DMARC policy and reporting, MX hosts, blacklist listings, plus BIMI, MTA-STS and TLS-RPT. The same engine powers the <a href="/">free checker</a>, the <a href="/spf-checker">tool pages</a> and the <a href="/guides">25 plain-language guides</a>.</p>
       <p>Building something that sends email? If your own domain scores low, the <a href="/#services">done-for-you setup</a> fixes it properly.</p>
     </article>
 </main>
@@ -438,5 +452,17 @@ if ('serviceWorker' in navigator) {
 })();
 </script>
 
+<script>
+document.querySelectorAll('.copy-btn').forEach(function (btn) {
+  btn.addEventListener('click', function () {
+    var text = btn.getAttribute('data-copy');
+    if (!text) { var el = document.getElementById(btn.getAttribute('data-copy-target')); text = el ? el.innerText : ''; }
+    if (navigator.clipboard && text) navigator.clipboard.writeText(text).then(function () {
+      var old = btn.textContent; btn.textContent = 'Copied';
+      setTimeout(function () { btn.textContent = old; }, 1600);
+    });
+  });
+});
+</script>
 </body>
 </html>
