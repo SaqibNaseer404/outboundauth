@@ -265,12 +265,15 @@ async function lookupDkim(domain, selector) {
 /* Domain-type classification: a domain that deliberately never sends or
    receives mail (SPF "v=spf1 -all", DMARC p=reject, no MX) is not broken —
    MX is excluded from its score instead of warned about beside "healthy". */
-function classifyDomain(spfRecord, dmarcRecord, mxHosts) {
+function classifyDomain(spfRecord, dmarcRecord, mxHosts, nullMx) {
   const hasMx = !!(mxHosts && mxHosts.length);
   const spf = String(spfRecord || '').trim();
   const noSend = /^v=spf1\s+-all$/i.test(spf);
   const sends = !!spf && !noSend;
   const dmarcReject = /\bp\s*=\s*reject\b/i.test(String(dmarcRecord || ''));
+  if (nullMx && noSend) return { type: 'non-email', label: 'Does not accept email (Null MX)', detail: 'Null MX (MX 0 .) declares this domain accepts no email, and SPF v=spf1 -all says it sends none either, so MX and blacklists are not applicable and are left out of the score.' };
+  if (nullMx && sends) return { type: 'sending-only', label: 'Sending-only domain (Null MX)', detail: 'Null MX (MX 0 .) declares this domain accepts no email, while SPF authorises senders. MX is not a functioning mail server and is left out of the score; replies and bounces cannot land here.' };
+  if (nullMx) return { type: 'non-email', label: 'Does not accept email (Null MX)', detail: 'Null MX (MX 0 .) declares this domain accepts no email. It is not a mail server, so MX and blacklists are not applicable and are left out of the score.' };
   if (!hasMx && noSend && dmarcReject) return { type: 'non-email', label: 'Non-email domain by design', detail: 'SPF v=spf1 -all, DMARC p=reject and no MX records: this domain deliberately neither sends nor receives email, so MX, DKIM and blacklists are not applicable and are left out of the score.' };
   if (hasMx && sends) return { type: 'sending-and-receiving', label: 'Sending and receiving domain', detail: 'MX records receive mail and SPF authorises senders.' };
   if (hasMx && noSend) return { type: 'receiving-only', label: 'Receiving-only domain', detail: 'MX records receive mail, while SPF v=spf1 -all says the domain itself sends nothing.' };
@@ -282,7 +285,7 @@ function cleanSelector(v) {
   return /^[a-z0-9][a-z0-9-]{0,62}$/.test(s) ? s : null;
 }
 function blacklistMeta() {
-  return { checked_at: new Date().toISOString(), lists_checked: HEALTH_RBLS.map(z => ({ zone: z, name: RBL_NAMES[z] || z })) };
+  return { checked_at: new Date().toISOString(), lists_checked: HEALTH_RBLS.map(z => ({ zone: z, name: RBL_NAMES[z] || z })), ip_coverage: 'IPv4 only — IPv6 (AAAA) mail-server addresses are not checked against these lists' };
 }
 
 function evalMx(answers, classification) {
@@ -291,10 +294,14 @@ function evalMx(answers, classification) {
   (answers || []).forEach(a => {
     if (a.t !== 15) return;
     const m = a.d.match(/^\s*(\d+)\s+(\S+)\.?$/);
-    if (m) hosts.push({ pri: Number(m[1]), host: m[2].replace(/\.$/, '') });
+    if (m && m[2] !== '.') hosts.push({ pri: Number(m[1]), host: m[2].replace(/\.$/, '') });
   });
   hosts.sort((a, b) => a.pri - b.pri);
   if (!hosts.length) {
+    if (hasNullMx(answers)) {
+      findings.push(f('ok', 'Null MX — domain does not accept email', 'MX 0 . (RFC 7505) declares this domain accepts no email. It is not a mail server, so MX is not scored.'));
+      return { points: null, findings };
+    }
     if (classification && classification.type === 'non-email') {
       findings.push(f('ok', 'Non-email domain by design — MX not applicable', classification.detail));
       return { points: null, findings };
@@ -309,12 +316,15 @@ function evalMx(answers, classification) {
 
 /* ---------------- MX parsing + blacklist helpers (copied from functions/mcp.js) ---------------- */
 
+function hasNullMx(answers) {
+  return (answers || []).some(a => a.t === 15 && /^\s*0\s+\.?\s*$/.test(a.d));
+}
 function parseMx(answers) {
   const hosts = [];
   (answers || []).forEach(a => {
     if (a.t !== 15) return;
     const m = a.d.match(/^\s*(\d+)\s+(\S+)\.?$/);
-    if (m) hosts.push({ pri: Number(m[1]), host: m[2].replace(/\.$/, '') });
+    if (m && m[2] !== '.') hosts.push({ pri: Number(m[1]), host: m[2].replace(/\.$/, '') });
   });
   hosts.sort((a, b) => a.pri - b.pri);
   return hosts;
@@ -358,12 +368,12 @@ async function checkIpBlacklists(ip) {
 async function evalBlacklist(domain, mxHosts) {
   const findings = [];
   if (!mxHosts || !mxHosts.length) {
-    findings.push(f('warn', 'Not applicable — no mail server', domain + ' publishes no MX records, so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain\'s mail.'));
+    findings.push(f('warn', 'Not applicable — no mail server', domain + ' has no mail server (no MX records, or Null MX declaring it accepts no email), so there is no mail server IP to reputation-check. The website/Cloudflare address is not checked: it does not send this domain\'s mail.'));
     return { points: null, findings, ips: [], ...blacklistMeta() };
   }
   const ips = await ipsForDomain(domain, mxHosts);
   if (!ips.length) {
-    findings.push(f('warn', 'No IP address found to check', 'Neither the domain nor its mail servers have a public IPv4 address to test against the lists.'));
+    findings.push(f('warn', 'No IP address found to check', 'Its mail servers have no public IPv4 address to test. Coverage is IPv4 only — IPv6 (AAAA) addresses are not checked against these lists.'));
     return { points: null, findings, ips, ...blacklistMeta() };
   }
   findings.push(f('ok', 'Checking ' + ips.length + ' IP' + (ips.length > 1 ? 's' : ''), ips.join(', ') + ' — resolved from the mail servers (MX hosts).'));
@@ -393,14 +403,14 @@ async function evalBlacklist(domain, mxHosts) {
 const BOUNCE_KB = [
   {
     match: (s, e, t) => /receiving mail at a rate|rate.?limit|throttl|too many (messages|connections|recipients|emails)|slow down|exceeded.*(rate|quota).*(send|mail)/i.test(t) && (/^4/.test(s) || /^4/.test(e) || !s),
-    type: 'soft', title: 'Rate-limited — sending too fast',
+    type: 'soft', category: 'throttling', title: 'Rate-limited — sending too fast',
     meaning: 'The receiving server is throttling you: mail is arriving faster than it will accept from your domain or IP right now.',
     cause: 'Sending rate — volume or speed from your side, common with a new domain, a sudden ramp, or one big blast.',
     fix: 'Slow down your sending rate: spread the same volume over more hours, lower per-domain concurrency, and retry later instead of immediately. Ramp volume gradually over days (warmup), and if one provider keeps throttling, pause that provider for 24 hours before resuming smaller.',
   },
   {
     match: (s, e, t) => e === '5.1.1' || /user unknown|unknown user|no such user|no such recipient|invalid recipient|recipient.*not found|mailbox (does ?n[o']t|does not) exist|addressee unknown/i.test(t),
-    type: 'hard', title: 'The mailbox does not exist',
+    type: 'hard', category: 'invalid-recipient', title: 'The mailbox does not exist',
     meaning: 'The receiving server says there is no mailbox at that address — it was mistyped, the account was deleted, or it never existed.',
     cause: 'List quality — a bad address, not a fault in your sending setup.',
     fix: 'Remove the address from your list the same day and suppress it so it is never mailed again. If many addresses bounce this way after an import, clean or re-verify the whole list before sending more — repeated hard bounces damage your sender reputation.',
@@ -428,10 +438,10 @@ const BOUNCE_KB = [
   },
   {
     match: (s, e, t) => /^5\.7\./.test(e) || /blocked|block ?list|blacklist|dnsbl|spamhaus|spamcop|policy reasons|reputation/i.test(t),
-    type: 'hard', title: 'Blocked for policy or reputation reasons',
+    type: 'hard', title: 'Blocked for policy, reputation or authentication reasons (not an invalid recipient)',
     meaning: 'The receiving server refused the mail because of who is sending it — your IP or domain is on a blocklist, your reputation is poor, or your authentication failed their policy check.',
     cause: 'Reputation, policy or authentication — check the bounce text: if it names SPF, DKIM or DMARC, it is authentication; if it names a blocklist, it is reputation.',
-    fix: 'Stop and investigate before sending more: run check_email_auth on your domain, run check_blacklists on your sending IP, and read the full bounce text for the named list or reason. Fix the cause, request delisting if listed, then restart at low volume.',
+    category: 'policy-block', fix: 'Do NOT suppress or delete the recipient — a 5.7.x rejection is about you as the sender, not a bad address. Stop and investigate before sending more: run check_email_auth on your domain, run check_blacklists on your sending IP, and read the full bounce text for the named list or reason. Fix the cause, request delisting if listed, then restart at low volume.',
   },
   {
     match: (s, e, t) => /spam|content filter|message rejected as|looks like spam/i.test(t),
@@ -506,7 +516,7 @@ function analyzeBounce(rawText) {
         smtp, enhanced, type: 'hard', title: 'Permanent failure (5xx)',
         meaning: 'A 5xx code means the server will not accept this mail until something changes — this is a hard bounce.',
         cause: 'Not identifiable from the code alone — the words in the bounce message name the cause.',
-        fix: 'Read the full bounce message, not just the code, and remove the address from your list. If the wave started suddenly, check your authentication with check_email_auth and your IP with check_blacklists.',
+        fix: 'Read the full bounce message, not just the code. Only remove/suppress the address if the text says the mailbox or domain does not exist; for policy, reputation or authentication rejections, fix the sender side instead. If the wave started suddenly, check your authentication with check_email_auth and your IP with check_blacklists.',
       };
     }
     if (/^4/.test(smtp) || /^4/.test(enhanced)) {
@@ -519,7 +529,7 @@ function analyzeBounce(rawText) {
     }
     return null;
   }
-  return { smtp, enhanced, type: entry.type, title: entry.title, meaning: entry.meaning, cause: entry.cause, fix: entry.fix };
+  return { smtp, enhanced, type: entry.type, category: entry.category || (entry.type === 'hard' ? 'permanent-failure' : 'temporary-failure'), title: entry.title, meaning: entry.meaning, cause: entry.cause, fix: entry.fix };
 }
 
 /* ---------------- Email header analysis (copied from functions/mcp.js) ---------------- */
@@ -673,7 +683,7 @@ function mxSection(answers, classification) {
   const r = evalMx(answers, classification);
   return {
     score: r.points,
-    verdict: r.points === null ? 'non-email domain by design — not scored' : verdictFor(r.points),
+    verdict: r.points === null ? ((classification && /Null MX/.test(classification.label)) ? 'does not accept email (Null MX) — not scored' : 'non-email domain by design — not scored') : verdictFor(r.points),
     hosts: parseMx(answers).map(h => ({ priority: h.pri, host: h.host })),
     findings: r.findings,
   };
@@ -760,7 +770,7 @@ async function buildFullReport(domain, customSelector) {
   const dmarc = evalDmarc(dmarcRes.ok ? dmarcRes.answers : null, domain);
   const mxAnswers = mxRes.ok ? mxRes.answers : null;
   const mxHosts = parseMx(mxAnswers);
-  const classification = classifyDomain(spf.record, dmarc.record, mxHosts);
+  const classification = classifyDomain(spf.record, dmarc.record, mxHosts, hasNullMx(mxRes.ok ? mxRes.answers : null));
   const mx = mxSection(mxAnswers, classification);
   const dkim = dkimSection(dkimFound, customSelector);
   const [bl, extras] = await Promise.all([evalBlacklist(domain, mxHosts), evalExtras(domain)]);
@@ -775,7 +785,7 @@ async function buildFullReport(domain, customSelector) {
   const overall = Math.round(parts.reduce((a, s) => a + s.p * s.w, 0) / totalW);
 
   const problems = [];
-  [['SPF', spf.findings], ['DMARC', dmarc.findings], ['MX', mx.findings], ['Blacklists', bl.findings]].forEach(([label, fs]) => {
+  [['SPF', spf.findings], ['DKIM', dkim.findings], ['DMARC', dmarc.findings], ['MX', mx.findings], ['Blacklists', bl.findings]].forEach(([label, fs]) => {
     fs.forEach(x => { if (x.level !== 'ok') problems.push({ area: label, level: x.level, title: x.title }); });
   });
   if (!dkimFound.length && classification.type !== 'non-email') problems.push({ area: 'DKIM', level: 'warn', title: customSelector ? 'DKIM not found at selector "' + customSelector + '" (left out of the score)' : 'DKIM not verified — selector unknown (left out of the score)' });
@@ -785,7 +795,8 @@ async function buildFullReport(domain, customSelector) {
     domain,
     domain_type: classification,
     overall,
-    verdict: overall >= 85 ? 'healthy — keep monitoring for quiet changes'
+    verdict: (dkim.score !== null && dkim.score !== undefined && dkim.score < 60) ? 'mostly healthy — but DKIM is failing, fix it first'
+      : overall >= 85 ? 'healthy — keep monitoring for quiet changes'
       : overall >= 60 ? 'usable, with gaps to close'
       : 'needs attention before sending at volume',
     spf: spfSection(spf),
@@ -906,7 +917,7 @@ async function handleGet(request) {
     if (!res.ok) return errorResponse(502, 'Live DNS lookup failed — try again in a moment.');
     const spfRec = ((spfRes.ok ? spfRes.answers : []) || []).filter(a => a.t === 16 && /^v=spf1/i.test(a.d))[0];
     const dmarcRec = ((dmarcRes.ok ? dmarcRes.answers : []) || []).filter(a => a.t === 16 && /^\s*v=DMARC1/i.test(a.d))[0];
-    const classification = classifyDomain(spfRec && spfRec.d, dmarcRec && dmarcRec.d, parseMx(res.answers));
+    const classification = classifyDomain(spfRec && spfRec.d, dmarcRec && dmarcRec.d, parseMx(res.answers), hasNullMx(res.answers));
     return jsonResponse({ domain, part, domain_type: classification, mx: mxSection(res.answers, classification), source: SOURCE });
   }
   if (part === 'extras') {
@@ -947,6 +958,7 @@ async function handlePost(request) {
       found: true,
       code: [r.smtp, r.enhanced].filter(Boolean).join(' ') || null,
       bounce_type: r.type,
+      category: r.category || r.type,
       classification: r.type === 'hard' ? 'Hard bounce — permanent failure' : 'Soft bounce — temporary failure',
       title: r.title,
       meaning: r.meaning,
