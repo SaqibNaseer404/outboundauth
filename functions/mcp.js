@@ -218,7 +218,7 @@ function evalDkimRecord(record, label) {
     points -= 15;
   }
   if (tags.p === undefined || tags.p === '') {
-    findings.push(f('bad', 'Public key is missing or revoked', 'The p= tag is empty at ' + label + '.'));
+    findings.push(f('bad', 'Public key is missing or revoked', label + ' publishes a DKIM record with an empty public key (revoked/disabled) — mail signed with it will fail.'));
     points -= 45;
   } else if (/\s/.test(tags.p)) {
     findings.push(f('warn', 'Whitespace inside the key', 'Remove copied spaces or line breaks from the public key value.'));
@@ -229,6 +229,17 @@ function evalDkimRecord(record, label) {
   return { points: Math.max(0, points), findings };
 }
 
+function dkimKeySplit(found) {
+  const withKey = found.filter(x => { const p = parseTags(x.record).p; return p !== undefined && p !== ''; });
+  return { withKey, emptyKey: found.filter(x => !withKey.includes(x)), primary: withKey[0] || found[0] };
+}
+function dkimExtraLines(found) {
+  const s = dkimKeySplit(found); let out = '';
+  if (s.withKey.length > 1) out += '\n  [OK] ' + s.withKey.length + ' selectors publish keys — ' + s.withKey.map(x => x.label).join(', ');
+  if (s.emptyKey.length && s.withKey.length) out += '\n  [WARN] ' + s.emptyKey.length + ' selector(s) publish DKIM records with empty public keys (revoked/disabled) — ' + s.emptyKey.map(x => x.label).join(', ') + '; mail signed with those selectors will fail.';
+  else if (s.emptyKey.length > 1) out += '\n  [FAIL] ' + s.emptyKey.length + ' selectors publish DKIM records with empty public keys (revoked/disabled) — ' + s.emptyKey.map(x => x.label).join(', ') + '; mail signed with those selectors will fail.';
+  return out;
+}
 async function lookupDkim(domain, selector) {
   const name = selector + '._domainkey.' + domain;
   const res = await doh(name, 'TXT');
@@ -1458,15 +1469,15 @@ async function callToolInner(name, args) {
     if (!found.length) {
       dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — this does not prove the domain has no DKIM; check the selector from a real message header (s= tag) or confirm it with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
-      const r = evalDkimRecord(found[0].record, found[0].label);
-      dkimSection = renderSection('DKIM (' + found[0].label + ')', r);
-      if (found.length > 1) dkimSection += '\n  [OK] ' + found.length + ' selectors publish keys — ' + found.map(x => x.label).join(', ');
+      const prim = dkimKeySplit(found).primary;
+      const r = evalDkimRecord(prim.record, prim.label);
+      dkimSection = renderSection('DKIM (' + prim.label + ')', r) + dkimExtraLines(found);
     }
     const authParts = [{ w: 30, p: spf.points }, { w: 25, p: dmarc.points }];
     if (mx.points !== null && mx.points !== undefined) authParts.push({ w: 10, p: mx.points });
-    if (found.length) authParts.push({ w: 25, p: evalDkimRecord(found[0].record, found[0].label).points });
+    if (found.length) authParts.push({ w: 25, p: evalDkimRecord(dkimKeySplit(found).primary.record, dkimKeySplit(found).primary.label).points });
     const overall = Math.round(authParts.reduce((a, s) => a + s.p * s.w, 0) / authParts.reduce((a, s) => a + s.w, 0));
-    const dkimPts = found.length ? evalDkimRecord(found[0].record, found[0].label).points : null;
+    const dkimPts = found.length ? evalDkimRecord(dkimKeySplit(found).primary.record, dkimKeySplit(found).primary.label).points : null;
     return [
       'Email authentication check for ' + domain + ' (by OutboundAuth — https://outboundauth.com)',
       'Domain type: ' + classification.label + ' — ' + classification.detail,
@@ -1517,11 +1528,11 @@ async function callToolInner(name, args) {
       dkimPoints = null;
       dkimSection = cleanSelector(args && args.selector) ? 'DKIM: not found at selector "' + cleanSelector(args.selector) + '" (left out of the score)\n  [WARN] Nothing published at ' + cleanSelector(args.selector) + '._domainkey.' + domain + ' — this does not prove the domain has no DKIM; check the selector from a real message header (s= tag) or confirm it with your provider (Google: google, Microsoft 365: selector1/selector2).' : 'DKIM: not verified — selector unknown (left out of the score)\n  [WARN] No key found on common selectors — checked ' + COMMON_DKIM_SELECTORS.join(', ') + '. The domain may sign with a different selector; pass selector or use check_dkim with the exact selector.';
     } else {
-      const r = evalDkimRecord(found[0].record, found[0].label);
+      const prim = dkimKeySplit(found).primary;
+      const r = evalDkimRecord(prim.record, prim.label);
       dkimPoints = r.points;
       dkimFindings = r.findings;
-      dkimSection = renderSection('DKIM (' + found[0].label + ')', r);
-      if (found.length > 1) dkimSection += '\n  [OK] ' + found.length + ' selectors publish keys — ' + found.map(x => x.label).join(', ');
+      dkimSection = renderSection('DKIM (' + prim.label + ')', r) + dkimExtraLines(found);
     }
     const bl = await evalBlacklist(domain, mxHosts);
     const blSection = bl.points === null
