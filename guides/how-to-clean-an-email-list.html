@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#0b1715" />
+  <meta name="google-site-verification" content="lDGa9UqOTxwjHKAL1mI4PlN2ggJn2DVMSazM_CVMP5o" />
+  <meta name="description" content="How to clean an email list before you send: verify addresses, handle catch-all domains, remove hard bounces, and protect your sender reputation." />
+  <meta property="og:title" content="How to Clean an Email List Before You Send — OutboundAuth" />
+  <meta property="og:description" content="Verification, catch-all addresses, hard vs soft bounces, and when to remove an address — a plain-language list-cleaning routine that protects your domain." />
+  <meta property="og:type" content="article" />
+  <meta property="og:url" content="https://outboundauth.com/guides/how-to-clean-an-email-list" />
+  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://outboundauth.com/og-cover.png" />
+  <link rel="canonical" href="https://outboundauth.com/guides/how-to-clean-an-email-list" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23087f5b'/%3E%3Cpath d='M20 33l9 9 15-17' stroke='white' stroke-width='6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>How to Clean an Email List Before You Send — OutboundAuth</title>
+<!-- Google Analytics 4 -->
+<script>
+window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});
+</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PLRGVLMB8S"></script>
+<script>
+gtag('js', new Date());
+gtag('config','G-PLRGVLMB8S');
+</script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="/"><span class="brand-mark">✓</span><span style="display:flex;flex-direction:column;line-height:1.12">OutboundAuth<span style="font-size:11px;font-weight:600;opacity:.72;letter-spacing:.01em">Email authentication for cold emailers</span></span></a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" aria-label="Toggle navigation"><span></span><span></span><span></span></button>
+      <nav class="topnav" id="site-nav" aria-label="Site">
+        <a href="/#toolkit">Tools</a>
+        <a href="/#services">Pricing</a>
+        <a href="/guides">Guides</a>
+        <a href="/#toolkit">Contact</a>
+        <a href="/about">About</a>
+        <a href="/mcp">MCP</a>
+        <a class="cta" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20authentication." target="_blank" rel="noopener">WhatsApp me</a>
+      </nav>
+    </div>
+  </header>
+  <div class="shell">
+    <div class="article-wrap">
+      <a class="crumb" href="/#guides">← All guides</a>
+      <article class="article">
+        <div class="kicker">Guide · List cleaning</div>
+        <h1>How to clean an email list before you send</h1>
+        <p class="lede">A dirty list can burn a perfectly set-up domain. Bounces tell receivers you are mailing addresses that do not exist, and enough of them will drag your sender reputation down before a single real prospect reads your message. Cleaning the list first is cheap insurance — here is the routine, in order.</p>
+
+        <h2>Why does list quality matter so much?</h2>
+        <p>Receiving servers judge you on signals, and bounces are one of the loudest. A hard bounce means the address does not exist, so sending to many of them looks like guessing or buying addresses — exactly what spammers do. Gmail and Yahoo's <a href="/guides/gmail-yahoo-bulk-sender-requirements">bulk sender requirements</a> expect senders to keep invalid addresses out of their mail, and a high bounce rate is a fast route to the spam folder or a block. Authentication proves who you are; a clean list proves you mail real people. You need both, which is why list hygiene sits in the <a href="/guides/cold-email-deliverability-checklist">cold email deliverability checklist</a> before every campaign.</p>
+
+        <h2>What does email verification actually check?</h2>
+        <p>Verification runs an address through a series of checks without sending a real message:</p>
+        <ul>
+          <li><strong>Syntax</strong> — is it shaped like an address at all? Missing <span class="inline">@</span>, double dots, stray spaces and obvious typos such as <span class="inline">gmial.com</span> fail here.</li>
+          <li><strong>Domain and MX records</strong> — does the domain exist, and does it publish mail servers that accept email? A domain with no MX records cannot receive mail. You can check a domain yourself with our free <a href="/mx-lookup">MX lookup</a>.</li>
+          <li><strong>Mailbox check</strong> — the verifier asks the receiving server, in effect, whether that mailbox exists. A clear yes is "valid"; a clear no is "invalid" and should be removed.</li>
+          <li><strong>Risk flags</strong> — disposable addresses, role-based inboxes and known problem domains are marked so you can decide, rather than discover them through bounces.</li>
+        </ul>
+        <p>No verifier is perfect. Some servers refuse to answer mailbox checks, and addresses go stale as people change jobs, so treat verification as risk reduction, not a guarantee — and re-verify old lists instead of trusting a result from months ago.</p>
+
+        <h2>What is a catch-all address, and should you mail it?</h2>
+        <p>A catch-all domain accepts mail for <em>any</em> address at that domain, real or invented. Because the server says yes to everything, a verifier cannot confirm whether your specific mailbox exists, so the result comes back as "catch-all" or "risky" rather than valid or invalid. The address may be perfectly real — many companies run catch-all by design — or it may be a dead end that silently swallows your message.</p>
+        <p>The safe approach is to keep catch-all addresses out of your first send to a new list. Mail your verified-valid addresses first, watch the results, and only then test catch-all addresses in a small, separate batch from a domain you can afford to risk. Never mix a large block of catch-all addresses into a main campaign: if many of them are dead, the bounce damage lands all at once. The same caution applies to your <a href="/guides/cold-email-domains-root-vs-subdomain-vs-secondary">sending domains</a> — risky sending never belongs on your main business domain.</p>
+
+        <h2>What is the difference between a hard bounce and a soft bounce?</h2>
+        <p>A <strong>hard bounce</strong> is permanent: the address or domain does not exist, or delivery is refused outright. Remove hard-bounced addresses immediately and never mail them again. A <strong>soft bounce</strong> is temporary: a full inbox, a server that is briefly down, or a message that was too large. One soft bounce is not a verdict — but an address that soft-bounces campaign after campaign is telling you something, and it should come off the list too. Our <a href="/guides/email-bounce-codes-explained">bounce codes guide</a> decodes the exact errors, including the 550 and 421 families, so you can tell the two apart in your reports.</p>
+
+        <h2>Which addresses should you remove before sending?</h2>
+        <ul>
+          <li><strong>Invalid and hard-bounced addresses</strong> — no exceptions, no retries.</li>
+          <li><strong>Duplicates</strong> — the same person mailed twice in one campaign looks careless and doubles your complaint risk.</li>
+          <li><strong>Disposable addresses</strong> — temporary inboxes created to dodge sign-up forms; nobody reads them.</li>
+          <li><strong>Role-based addresses</strong> such as <span class="inline">info@</span>, <span class="inline">sales@</span> and <span class="inline">support@</span> — these are shared inboxes, often monitored, and they rarely belong to the decision-maker you want. Keep them only when that inbox genuinely is your target.</li>
+          <li><strong>Anyone who unsubscribed or complained</strong> — they go on a suppression list that every future campaign checks first, so they can never be re-added by accident from a fresh data pull.</li>
+          <li><strong>Very old, unengaged addresses</strong> — people change jobs and abandon inboxes. An address that has not opened or replied in a long time is more likely to bounce or complain than to buy.</li>
+        </ul>
+
+        <h2>What is a suppression list, and why do you need one?</h2>
+        <p>A suppression list is your permanent do-not-mail record: hard bounces, unsubscribes, spam complaints and addresses you have removed for any reason. Every new list gets checked against it before sending. Without one, the same bad addresses keep coming back each time you buy data or rebuild a list, and you pay the reputation cost again and again. With one, cleaning is cumulative — each campaign starts cleaner than the last. If your reputation has already taken damage from bounces, the <a href="/guides/how-to-fix-bad-sender-reputation">sender reputation guide</a> walks through the recovery.</p>
+
+        <h2>How often should you clean your list?</h2>
+        <p>Verify every new list before its first send, without exception — that is when the unknowns are concentrated. After that, cleaning is continuous: remove hard bounces after every campaign, suppress unsubscribes and complaints the moment they happen, and re-verify any list that has sat unused for a few months before mailing it again. Before a big send, run the <a href="/guides/how-to-test-email-deliverability">deliverability testing routine</a> as well, so list problems and authentication problems are not confused with each other.</p>
+        <p>The order matters: clean first, then send small, then scale what works. A smaller list of real, verified people will always outperform a bigger list padded with dead addresses — and it keeps the domain you worked to set up out of trouble.</p>
+
+        <div class="cta-box">
+          <h3>Not sure if your list or your setup is the problem?</h3>
+          <p>I check SPF, DKIM and DMARC for cold emailers and agencies, and tell you plainly which side is hurting you. Full setup is $149, with a 7-day guarantee.</p>
+          <a class="btn primary" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20read%20your%20email%20list%20cleaning%20guide%20and%20want%20my%20sending%20setup%20checked." target="_blank" rel="noopener">WhatsApp Saqib</a>
+          <a class="btn" href="/#services">See packages</a>
+        </div>
+      </article>
+    </div>
+    <section class="section" style="margin-top:28px"><div class="service-note"><strong>Check your own domain free:</strong> <a href="/spf-checker">SPF checker</a> · <a href="/dkim-checker">DKIM checker</a> · <a href="/dmarc-checker">DMARC checker</a> — live DNS, plain-English results, no signup.</div></section>
+    <footer class="footer">
+      <div>
+        <p>Results are guidance, not a replacement for testing with your sending provider.</p>
+        <p style="margin-top:6px">Contact: saqibnaseer077@gmail.com · +92 303 5544889</p>
+      </div>
+      <nav aria-label="Legal">
+        <a href="/guides/spf-explained">SPF guide</a>
+        <a href="/guides/dmarc-guide">DMARC guide</a>
+        <a href="/guides/dkim-explained">DKIM guide</a>
+        <a href="/guides/why-emails-go-to-spam">Spam guide</a>
+        <a href="/guides/google-workspace-spf-dkim-dmarc-setup">Workspace setup guide</a>
+        <a href="/guides/microsoft-365-spf-dkim-dmarc-setup">Microsoft 365 setup guide</a>
+        <a href="/guides/zoho-mail-spf-dkim-dmarc-setup">Zoho Mail setup guide</a>
+        <a href="/guides/email-warmup-what-actually-works">Email warmup guide</a>
+        <a href="/guides/spf-10-lookup-limit">SPF 10-lookup limit guide</a>
+        <a href="/guides/dmarc-policies-none-quarantine-reject">DMARC policies guide</a>
+        <a href="/guides/email-headers-like-a-deliverability-pro">Email headers guide</a>
+        <a href="/guides/bimi-get-your-logo-in-the-inbox">BIMI guide</a>
+        <a href="/guides/cold-email-deliverability-checklist">Checklist guide</a>
+        <a href="/guides/email-bounce-codes-explained">Bounce codes guide</a>
+        <a href="/guides/dedicated-vs-shared-ip-cold-email">Dedicated vs shared IP guide</a>
+        <a href="/guides/how-to-test-email-deliverability">Deliverability testing guide</a>
+        <a href="/guides/how-to-read-dmarc-reports">DMARC reports guide</a>
+        <a href="/guides/how-to-fix-bad-sender-reputation">Sender reputation guide</a>
+        <a href="/guides/why-emails-land-in-promotions-tab">Promotions tab guide</a>
+        <a href="/guides/custom-tracking-domain-cold-email">Tracking domain guide</a>
+        <a href="/guides/gohighlevel-email-authentication">GoHighLevel guide</a>
+        <a href="/guides/gmail-yahoo-bulk-sender-requirements">Bulk sender rules guide</a>
+        <a href="/guides/cold-email-domains-root-vs-subdomain-vs-secondary">Cold email domains guide</a>
+        <a href="/guides/how-to-clean-an-email-list">List cleaning guide</a>
+        <a href="/privacy">Privacy</a>
+        <a href="/terms">Terms</a>
+        <a href="/about">About</a>
+      </nav>
+    </footer>
+  </div>
+  <a class="wa-float" href="https://wa.me/923035544889?text=Hi%20Saqib%2C%20I%20need%20help%20with%20my%20email%20setup." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.4.7 4.6 2 6.6L4 29l7.6-2c2 .9 4.1 1.5 6.4 1.5 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.5 1.2 1.2-4.4-.3-.4c-1-1.7-1.6-3.7-1.6-5.7C4.9 9.4 10.4 4 16 4s11.1 5.4 11.1 11S21.6 24.8 16 24.8zm6.1-8.1c-.3-.2-1.9-1-2.2-1.1-.3-.1-.5-.2-.7.2-.2.3-.8 1.1-1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-.9-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.6h-.6c-.2 0-.6.2-.9.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.4c.2.2 2.2 3.4 5.4 4.7.8.3 1.3.5 1.8.7.8.2 1.4.2 2 .1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.2-.7-.4z"/></svg>
+  </a>
+<div id="cookie-banner" class="cookie-banner" hidden>
+  <p>We use cookies to understand site traffic and improve OutboundAuth. <a href="/privacy">Privacy Policy</a></p>
+  <div class="cookie-actions">
+    <button id="cookie-accept" type="button">Accept</button>
+    <button id="cookie-decline" type="button">Decline</button>
+  </div>
+</div>
+<script src="/consent.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+}
+</script>
+<script src="/nav.js" defer></script>
+<script src="/chat-widget.js" defer></script></body>
+</html>
